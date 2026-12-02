@@ -16,7 +16,14 @@ if (enabled) {
     environment: "production",
     defaultIntegrations: false,
     integrations: [globalHandlersIntegration(), dedupeIntegration()],
-    sendDefaultPii: false,
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      stackFrameVariables: false,
+    },
     transportOptions: { fetchOptions: { referrerPolicy: "no-referrer" } },
     beforeSend: sanitizeEvent,
   });
