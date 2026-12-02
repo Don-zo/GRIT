@@ -1,3 +1,4 @@
+import { rootErrorHandlers, reportRouterError } from "./sentry";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
@@ -10,11 +11,11 @@ import { router } from "@/routes";
 
 const queryClient = new QueryClient();
 
-createRoot(document.getElementById("root")!).render(
+createRoot(document.getElementById("root")!, rootErrorHandlers).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <RouterProvider router={router} />
+        <RouterProvider router={router} onError={reportRouterError} />
       </ToastProvider>
       <Toaster position="top-right" richColors />
       <ReactQueryDevtools initialIsOpen={false} />

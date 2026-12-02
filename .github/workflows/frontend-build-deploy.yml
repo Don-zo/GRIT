@@ -34,6 +34,12 @@ jobs:
 
       - name: react build
         working-directory: ./frontend
+        env:
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: npm run build
 
       - name: Configure AWS credentials
@@ -47,7 +53,7 @@ jobs:
         env:
           BUCKET_NAME: ${{ secrets.AWS_S3_BUCKET_NAME }}
         run: |
-          aws s3 sync ./frontend/dist s3://$BUCKET_NAME/web-front --delete
+          aws s3 sync ./frontend/dist s3://$BUCKET_NAME/web-front --delete --exclude "*.map"
 
       - name: CloudFront Invalidation
         env:
