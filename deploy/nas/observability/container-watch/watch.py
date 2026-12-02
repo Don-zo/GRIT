@@ -5,7 +5,6 @@ import re
 import socket
 import time
 import urllib.parse
-import urllib.request
 from collections import deque
 from pathlib import Path
 
@@ -74,22 +73,6 @@ class Service:
         }
 
 
-def publish(flags):
-    timestamp = str(time.time_ns())
-    streams = [
-        {"stream": {"app": "grit-container-watch", "container": name},
-         "values": [[timestamp, json.dumps(values)]]}
-        for name, values in flags.items()
-    ]
-    request = urllib.request.Request(
-        "http://loki:3100/loki/api/v1/push",
-        json.dumps({"streams": streams}).encode(),
-        {"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(request, timeout=4):
-        pass
-
-
 def main():
     services = {}
     previous = {}
@@ -123,7 +106,10 @@ def main():
             if flags != previous or now - last_sent >= 30:
                 # Explicitly clear retired slots even while their previous samples are in Loki.
                 retired = {n: dict(down=0, restarts=0, oom=0) for n in previous.keys() - flags.keys()}
-                publish({**retired, **flags})
+                sample = Path("/status/pending")
+                sample.write_text(json.dumps([str(time.time_ns()), {**retired, **flags}]))
+                sample.chmod(0o644)
+                sample.replace("/status/latest")
                 previous, last_sent = flags, now
             Path("/tmp/ready").touch()
         except (OSError, ValueError, http.client.HTTPException) as error:

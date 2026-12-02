@@ -24,6 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           python3 -m unittest discover -s deploy/nas/observability/container-watch
+          ROUTE_UID=1001 DOCKER_SOCKET_GID=0 docker compose -f deploy/nas/observability/container-watch/compose.yml config --quiet
           bash -n deploy/nas/deploy-grafana.sh
           cd deploy/nas/observability/grafana/provisioning
           jq -se 'all(.[]; .uid and .title and .panels) and (map(.uid) | length == (unique | length))' boards/*.json

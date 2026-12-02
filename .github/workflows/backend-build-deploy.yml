@@ -5,6 +5,7 @@ on:
     branches:
       - dev/backend
     paths-ignore:
+      - ".github/workflows/backend-build-deploy.yml"
       - "deploy/nas/observability/grafana/provisioning/boards/**"
       - "deploy/nas/observability/grafana/provisioning/dashboards/**"
       - "deploy/nas/observability/grafana/provisioning/alerting/**"
