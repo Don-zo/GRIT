@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - dev/backend
+    paths-ignore:
+      - "deploy/nas/observability/grafana/provisioning/boards/**"
+      - "deploy/nas/observability/grafana/provisioning/dashboards/**"
+      - "deploy/nas/observability/grafana/provisioning/alerting/**"
+      - "deploy/nas/deploy-grafana.sh"
+      - ".github/workflows/grafana-deploy.yml"
   pull_request:
     paths:
       - "deploy/nas/**"

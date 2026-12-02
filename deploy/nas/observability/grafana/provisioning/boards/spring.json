@@ -21,7 +21,7 @@
       }
     ]
   },
-  "description": "To setup observability for spring boot apps - https://brainupgrade.in",
+  "description": "HTTP 패널은 /api/ 경로만 집계합니다. 웹훅은 포함하며 경로 미상 요청과 헬스체크는 제외합니다. 요청 수는 Prometheus increase 추정치입니다.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -44,7 +44,8 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "decimals": 0
         },
         "overrides": []
       },
@@ -81,16 +82,16 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(http_server_requests_seconds_count{application=\"$app_name\", uri!=\"/actuator/prometheus\"})",
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__range]))",
           "instant": true,
           "interval": "",
           "legendFormat": "",
-          "range": true,
+          "range": false,
           "refId": "A"
         }
       ],
       "timeFrom": "24h",
-      "title": "Total Requests",
+      "title": "API requests · selected range",
       "transformations": [
         {
           "id": "seriesToRows",
@@ -127,7 +128,8 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "decimals": 0
         },
         "overrides": []
       },
@@ -164,16 +166,16 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum by(uri) (http_server_requests_seconds_count{application=\"$app_name\", uri!=\"/actuator/prometheus\"})",
+          "expr": "sum by (method, uri)(increase(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__range])) > 0",
           "instant": true,
           "interval": "",
           "legendFormat": "{{method}} {{uri}}",
-          "range": true,
+          "range": false,
           "refId": "A"
         }
       ],
       "timeFrom": "24h",
-      "title": "Requests Count",
+      "title": "Requests by endpoint · selected range",
       "transformations": [
         {
           "id": "seriesToRows",
@@ -269,14 +271,15 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum by(uri)(http_server_requests_seconds_sum{application=\"$app_name\"}) / sum by(uri)(http_server_requests_seconds_count{application=\"$app_name\"})",
+          "expr": "sum by (method, uri)(increase(http_server_requests_seconds_sum{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__range])) / (sum by (method, uri)(increase(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__range])) > 0)",
           "interval": "",
           "legendFormat": "{{method}} {{uri}}",
-          "range": true,
-          "refId": "A"
+          "range": false,
+          "refId": "A",
+          "instant": true
         }
       ],
-      "title": "Requests Average Duration",
+      "title": "Mean latency · selected range",
       "type": "bargauge"
     },
     {
@@ -302,7 +305,8 @@
                 "value": 80
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -339,15 +343,16 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(http_server_requests_seconds_count{application=\"$app_name\", outcome=\"SERVER_ERROR\"})",
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\",status=~\"5..\"}[$__range])) or (0 * sum(increase(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__range])))",
           "interval": "",
           "legendFormat": "",
-          "range": true,
-          "refId": "A"
+          "range": false,
+          "refId": "A",
+          "instant": true
         }
       ],
       "timeFrom": "24h",
-      "title": "Total Exceptions",
+      "title": "HTTP 5xx · selected range",
       "type": "stat"
     },
     {
@@ -442,14 +447,15 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum by(uri) (http_server_requests_seconds_count{application=\"$app_name\", status=~\"2.*\", uri!=\"/actuator/prometheus\"}) / sum by(uri) (http_server_requests_seconds_count{application=\"$app_name\", uri!=\"/actuator/prometheus\"})",
+          "expr": "(sum by (method, uri)(rate(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\",status=~\"2..\"}[$__rate_interval])) or (0 * sum by (method, uri)(rate(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__rate_interval])))) / (sum by (method, uri)(rate(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__rate_interval])) > 0)",
           "interval": "",
-          "legendFormat": "{{path}}",
+          "legendFormat": "{{method}} {{uri}}",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "instant": false
         }
       ],
-      "title": "Percent of 2xx Requests",
+      "title": "HTTP 2xx share",
       "type": "timeseries"
     },
     {
@@ -544,14 +550,15 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum by(uri) (http_server_requests_seconds_count{application=\"$app_name\", status=~\"5.*\", uri!=\"/actuator/prometheus\"}) / sum by(uri) (http_server_requests_seconds_count{application=\"$app_name\", uri!=\"/actuator/prometheus\"})",
+          "expr": "(sum by (method, uri)(rate(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\",status=~\"5..\"}[$__rate_interval])) or (0 * sum by (method, uri)(rate(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__rate_interval])))) / (sum by (method, uri)(rate(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__rate_interval])) > 0)",
           "interval": "",
-          "legendFormat": "{{uri}}",
+          "legendFormat": "{{method}} {{uri}}",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "instant": false
         }
       ],
-      "title": "Percent of 5xx Requests",
+      "title": "HTTP 5xx share",
       "type": "timeseries"
     },
     {
@@ -645,15 +652,17 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "histogram_quantile(.99,sum(rate(http_server_requests_seconds_bucket{application=\"$app_name\", uri!=\"/actuator/prometheus\"}[1m])) by(uri, le))",
+          "expr": "max by (method, uri)(max_over_time(http_server_requests_seconds_max{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__rate_interval])) > 0",
           "interval": "",
-          "legendFormat": "{{uri}}",
+          "legendFormat": "{{method}} {{uri}}",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "instant": false
         }
       ],
-      "title": "PR 99 Requests Duration",
-      "type": "timeseries"
+      "title": "Peak recorded latency · rolling window",
+      "type": "timeseries",
+      "description": "Micrometer가 보고한 구간 최댓값입니다. 현재 HTTP 지연 히스토그램 버킷은 수집되지 않습니다."
     },
     {
       "datasource": {
@@ -713,7 +722,7 @@
               }
             ]
           },
-          "unit": "s"
+          "unit": "percentunit"
         },
         "overrides": []
       },
@@ -746,14 +755,15 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "histogram_quantile(.95,sum(rate(http_server_requests_seconds_bucket{application=\"$app_name\", uri!=\"/actuator/prometheus\"}[1m])) by(uri, le))",
+          "expr": "(sum by (method, uri)(rate(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\",status=~\"4..\"}[$__rate_interval])) or (0 * sum by (method, uri)(rate(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__rate_interval])))) / (sum by (method, uri)(rate(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__rate_interval])) > 0)",
           "interval": "",
-          "legendFormat": "{{uri}}",
+          "legendFormat": "{{method}} {{uri}}",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "instant": false
         }
       ],
-      "title": "PR 95 Requests Duration",
+      "title": "HTTP 4xx share",
       "type": "timeseries"
     },
     {
@@ -847,14 +857,15 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum by(uri)(rate(http_server_requests_seconds_count{application=\"$app_name\"}[1m]))",
+          "expr": "sum by (method, uri)(rate(http_server_requests_seconds_count{job=\"spring-app\",application=\"$app_name\",uri=~\"/api/.*\"}[$__rate_interval]))",
           "interval": "",
-          "legendFormat": "{{uri}}",
+          "legendFormat": "{{method}} {{uri}}",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "instant": false
         }
       ],
-      "title": "Request Per Sec",
+      "title": "API requests per second",
       "type": "timeseries"
     },
     {
@@ -993,13 +1004,13 @@
           },
           "direction": "backward",
           "editorMode": "code",
-          "expr": "sum by(type) (rate({app=~\"$app.*\"} | pattern `<date> <time> <_>=<trace_id> <_>=<span_id> <_>=<trace_flags> <type> <_> --- <msg>` | type != \"\" |= \"$log_keyword\" [1m]))",
-          "legendFormat": "{{type}}",
+          "expr": "sum by (level)(rate({app=\"$app\"} |= ${log_keyword:doublequote} [1m]))",
+          "legendFormat": "{{level}}",
           "queryType": "range",
           "refId": "A"
         }
       ],
-      "title": "Log Type Rate",
+      "title": "Log entries per second",
       "type": "timeseries"
     },
     {
@@ -1035,13 +1046,13 @@
           },
           "direction": "backward",
           "editorMode": "code",
-          "expr": "{app=~\"$app.*\"} | pattern `<date> <time> <_>=<trace_id> <_>=<span_id> <_>=<trace_flags> <type> <_> --- <msg>` | line_format \"{{.app}}\\t{{.type}}\\ttrace_id={{.trace_id}}\\t{{.msg}}\" |= \"$log_keyword\"",
+          "expr": "{app=\"$app\"} |= ${log_keyword:doublequote}",
           "hide": false,
           "queryType": "range",
           "refId": "A"
         }
       ],
-      "title": "Log of All Spring Boot Apps",
+      "title": "GRIT application logs",
       "type": "logs"
     }
   ],
