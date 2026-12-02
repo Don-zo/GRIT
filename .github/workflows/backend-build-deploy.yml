@@ -8,6 +8,7 @@ on:
       - "deploy/nas/observability/grafana/provisioning/boards/**"
       - "deploy/nas/observability/grafana/provisioning/dashboards/**"
       - "deploy/nas/observability/grafana/provisioning/alerting/**"
+      - "deploy/nas/observability/container-watch/**"
       - "deploy/nas/deploy-grafana.sh"
       - ".github/workflows/grafana-deploy.yml"
   pull_request:

@@ -1,0 +1,551 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "GRIT-operations",
+      "folder": "1",
+      "interval": "10s",
+      "rules": [
+        {
+          "uid": "grit-api-slow",
+          "title": "GRIT API > 5s",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "queryType": "range",
+              "relativeTimeRange": {
+                "from": 120,
+                "to": 0
+              },
+              "datasourceUid": "cfai7mvixryf4b",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "cfai7mvixryf4b"
+                },
+                "refId": "A",
+                "instant": true,
+                "range": false,
+                "expr": "max by (method, uri) (max_over_time(http_server_requests_seconds_max{job=\"spring-app\",application=\"grit\",uri=~\"/api/.*\",uri!=\"/api/livekit/webhook\"}[45s]))"
+              }
+            },
+            {
+              "refId": "reducer",
+              "queryType": "expression",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0,
+                        0
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": []
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "name": "Expression",
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "reducer": "last",
+                "refId": "reducer",
+                "type": "reduce"
+              }
+            },
+            {
+              "refId": "C",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        5
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "reducer",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "C",
+                "type": "threshold"
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "KeepLast",
+          "annotations": {
+            "summary": "{{ $labels.method }} {{ $labels.uri }} · 5초 초과",
+            "description": "최근 완료된 요청의 구간 최대 응답 시간 {{ printf \"%.3f\" $values.reducer.Value }}초. 같은 경로의 연속 지연은 하나의 알림으로 묶입니다."
+          },
+          "notification_settings": {
+            "receiver": "Discord-GRIT",
+            "group_wait": "0s",
+            "group_interval": "10s",
+            "repeat_interval": "24h",
+            "group_by": [
+              "grafana_folder",
+              "alertname",
+              "method",
+              "uri"
+            ]
+          },
+          "isPaused": false,
+          "for": "0s"
+        },
+        {
+          "uid": "grit-down",
+          "title": "GRIT Container stopped",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "queryType": "range",
+              "relativeTimeRange": {
+                "from": 120,
+                "to": 0
+              },
+              "datasourceUid": "dfe10yps4bnk0b",
+              "model": {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "dfe10yps4bnk0b"
+                },
+                "editorMode": "code",
+                "expr": "last_over_time({app=\"grit-container-watch\"} | json flag=\"down\" | unwrap flag | __error__=\"\" [2m]) by (container)",
+                "instant": true,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "queryType": "instant",
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "reducer",
+              "queryType": "expression",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0,
+                        0
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": []
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "name": "Expression",
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "reducer": "last",
+                "refId": "reducer",
+                "type": "reduce"
+              }
+            },
+            {
+              "refId": "C",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "reducer",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "C",
+                "type": "threshold"
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "KeepLast",
+          "annotations": {
+            "summary": "{{ $labels.container }} · 60초 이상 실행되지 않음",
+            "description": "60초 이상 실행되지 않음"
+          },
+          "notification_settings": {
+            "receiver": "Discord-GRIT",
+            "group_wait": "0s",
+            "group_interval": "10s",
+            "repeat_interval": "24h",
+            "group_by": [
+              "grafana_folder",
+              "alertname",
+              "container"
+            ]
+          },
+          "isPaused": false,
+          "for": "0s"
+        },
+        {
+          "uid": "grit-restarts",
+          "title": "GRIT Container restart loop",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "queryType": "range",
+              "relativeTimeRange": {
+                "from": 120,
+                "to": 0
+              },
+              "datasourceUid": "dfe10yps4bnk0b",
+              "model": {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "dfe10yps4bnk0b"
+                },
+                "editorMode": "code",
+                "expr": "last_over_time({app=\"grit-container-watch\"} | json flag=\"restarts\" | unwrap flag | __error__=\"\" [2m]) by (container)",
+                "instant": true,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "queryType": "instant",
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "reducer",
+              "queryType": "expression",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0,
+                        0
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": []
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "name": "Expression",
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "reducer": "last",
+                "refId": "reducer",
+                "type": "reduce"
+              }
+            },
+            {
+              "refId": "C",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "reducer",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "C",
+                "type": "threshold"
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "KeepLast",
+          "annotations": {
+            "summary": "{{ $labels.container }} · 10분 내 자동 재시작 3회 이상",
+            "description": "10분 내 자동 재시작 3회 이상"
+          },
+          "notification_settings": {
+            "receiver": "Discord-GRIT",
+            "group_wait": "0s",
+            "group_interval": "10s",
+            "repeat_interval": "24h",
+            "group_by": [
+              "grafana_folder",
+              "alertname",
+              "container"
+            ]
+          },
+          "isPaused": false,
+          "for": "0s"
+        },
+        {
+          "uid": "grit-oom",
+          "title": "GRIT Container OOM",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "queryType": "range",
+              "relativeTimeRange": {
+                "from": 120,
+                "to": 0
+              },
+              "datasourceUid": "dfe10yps4bnk0b",
+              "model": {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "dfe10yps4bnk0b"
+                },
+                "editorMode": "code",
+                "expr": "last_over_time({app=\"grit-container-watch\"} | json flag=\"oom\" | unwrap flag | __error__=\"\" [2m]) by (container)",
+                "instant": true,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "queryType": "instant",
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "reducer",
+              "queryType": "expression",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0,
+                        0
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": []
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "name": "Expression",
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "reducer": "last",
+                "refId": "reducer",
+                "type": "reduce"
+              }
+            },
+            {
+              "refId": "C",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "reducer",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "C",
+                "type": "threshold"
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "KeepLast",
+          "annotations": {
+            "summary": "{{ $labels.container }} · 최근 1분 내 Docker OOM 이벤트 발생",
+            "description": "최근 1분 내 Docker OOM 이벤트 발생"
+          },
+          "notification_settings": {
+            "receiver": "Discord-GRIT",
+            "group_wait": "0s",
+            "group_interval": "10s",
+            "repeat_interval": "24h",
+            "group_by": [
+              "grafana_folder",
+              "alertname",
+              "container"
+            ]
+          },
+          "isPaused": false,
+          "for": "0s"
+        }
+      ]
+    }
+  ]
+}

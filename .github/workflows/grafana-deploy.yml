@@ -7,6 +7,7 @@ on:
       - "deploy/nas/observability/grafana/provisioning/boards/**"
       - "deploy/nas/observability/grafana/provisioning/dashboards/**"
       - "deploy/nas/observability/grafana/provisioning/alerting/**"
+      - "deploy/nas/observability/container-watch/**"
       - "deploy/nas/deploy-grafana.sh"
       - ".github/workflows/grafana-deploy.yml"
   pull_request:
@@ -22,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          python3 -m unittest discover -s deploy/nas/observability/container-watch
           bash -n deploy/nas/deploy-grafana.sh
           cd deploy/nas/observability/grafana/provisioning
           jq -se 'all(.[]; .uid and .title and .panels) and (map(.uid) | length == (unique | length))' boards/*.json
@@ -41,5 +43,8 @@ jobs:
         shell: bash
         run: |
           git fetch origin dev/backend
-          git diff --quiet HEAD FETCH_HEAD -- deploy/nas/observability/grafana/provisioning/{boards,dashboards,alerting} deploy/nas/deploy-grafana.sh .github/workflows/grafana-deploy.yml
+          git diff --quiet HEAD FETCH_HEAD -- deploy/nas/observability/container-watch deploy/nas/observability/grafana/provisioning/{boards,dashboards,alerting} deploy/nas/deploy-grafana.sh .github/workflows/grafana-deploy.yml
+          export ROUTE_UID=$(stat -c %u /volume1/docker/grit/runtime/nginx/active.conf)
+          export DOCKER_SOCKET_GID=$(stat -c '%g' /var/run/docker.sock)
+          docker compose -p grit-container-watch -f deploy/nas/observability/container-watch/compose.yml up --build --wait --wait-timeout 90
           bash deploy/nas/deploy-grafana.sh
