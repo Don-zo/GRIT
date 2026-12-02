@@ -1,0 +1,51 @@
+name: Grafana provisioning
+
+on:
+  push:
+    branches: [dev/backend]
+    paths: &grafana_paths
+      - "deploy/nas/observability/grafana/provisioning/boards/**"
+      - "deploy/nas/observability/grafana/provisioning/dashboards/**"
+      - "deploy/nas/observability/grafana/provisioning/alerting/**"
+      - "deploy/nas/observability/container-watch/**"
+      - "deploy/nas/deploy-grafana.sh"
+      - ".github/workflows/grafana-deploy.yml"
+  pull_request:
+    paths: *grafana_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m unittest discover -s deploy/nas/observability/container-watch
+          ROUTE_UID=1001 DOCKER_SOCKET_GID=0 docker compose -f deploy/nas/observability/container-watch/compose.yml config --quiet
+          bash -n deploy/nas/deploy-grafana.sh
+          cd deploy/nas/observability/grafana/provisioning
+          jq -se 'all(.[]; .uid and .title and .panels) and (map(.uid) | length == (unique | length))' boards/*.json
+          jq -se 'all(.[]; .apiVersion == 1 and .groups and (keys - ["apiVersion","groups","deleteRules"] == [])) and ([.[].groups[].rules[].uid] | length == (unique | length))' alerting/*.json
+          ruby -ryaml -e 'YAML.load_file("dashboards/default.yml").fetch("providers")'
+
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev/backend'
+    runs-on: grit-prod
+    concurrency:
+      group: grafana-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy reviewed Grafana files
+        shell: bash
+        run: |
+          git fetch origin dev/backend
+          git diff --quiet HEAD FETCH_HEAD -- deploy/nas/observability/container-watch deploy/nas/observability/grafana/provisioning/{boards,dashboards,alerting} deploy/nas/deploy-grafana.sh .github/workflows/grafana-deploy.yml
+          export ROUTE_UID=$(stat -c %u /volume1/docker/grit/runtime/nginx/active.conf)
+          export DOCKER_SOCKET_GID=$(stat -c '%g' /var/run/docker.sock)
+          docker compose -p grit-container-watch -f deploy/nas/observability/container-watch/compose.yml up --build --wait --wait-timeout 90
+          bash deploy/nas/deploy-grafana.sh

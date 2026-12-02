@@ -1,0 +1,40 @@
+x-observer: &observer
+  build: .
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 64m
+  tmpfs: [/tmp]
+  healthcheck:
+    test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/ready').st_mtime < 60"]
+    interval: 10s
+    retries: 3
+  logging:
+    driver: json-file
+    options:
+      max-size: "1m"
+      max-file: "2"
+services:
+  watch:
+    <<: *observer
+    container_name: grit-container-watch
+    network_mode: none
+    user: "${ROUTE_UID:?}:65534"
+    group_add: ["${DOCKER_SOCKET_GID:?}"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /volume1/docker/grit/runtime/nginx:/routes:ro
+      - status:/status
+  forward:
+    <<: *observer
+    container_name: grit-container-forward
+    command: ["python", "-I", "-B", "/forward.py"]
+    volumes:
+      - status:/status:ro
+volumes:
+  status:
+networks:
+  default:
+    external: true
+    name: grit-app

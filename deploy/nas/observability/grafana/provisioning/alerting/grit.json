@@ -1,0 +1,143 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "CHECK-ERROR-0.5m",
+      "folder": "1",
+      "interval": "10s",
+      "rules": [
+        {
+          "uid": "cfep35hp2jzeoa",
+          "title": "GRIT-SPRING-ERROR",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "queryType": "range",
+              "relativeTimeRange": {
+                "from": 60,
+                "to": 0
+              },
+              "datasourceUid": "dfe10yps4bnk0b",
+              "model": {
+                "datasource": {
+                  "type": "loki",
+                  "uid": "dfe10yps4bnk0b"
+                },
+                "editorMode": "code",
+                "expr": "sum by (app, level, exception_type) (\n  count_over_time(\n    {app=\"grit\", level=\"ERROR\"}\n    |~ \"(Exception|Error)\"\n    | regexp \"(?P<exception_type>[A-Za-z_][A-Za-z0-9_.]*(?:Exception|Error))\"\n    [1m]\n  )\n)",
+                "instant": true,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "queryType": "range",
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "reducer",
+              "queryType": "expression",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0,
+                        0
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": []
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "name": "Expression",
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "reducer": "last",
+                "refId": "reducer",
+                "type": "reduce"
+              }
+            },
+            {
+              "refId": "C",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "reducer",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "C",
+                "type": "threshold"
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "OK",
+          "annotations": {
+            "description": "최근 1분 동안 {{ printf \"%.0f\" $values.reducer.Value }}건 발생\n\nApp: {{ $labels.app }}\nLevel: {{ $labels.level }}\nException: {{ $labels.exception_type }}\n\nGrafana Explore에서 Loki 로그 확인 필요",
+            "summary": "🚨 GRIT ERROR - {{ $labels.exception_type }}"
+          },
+          "notification_settings": {
+            "receiver": "Discord-GRIT",
+            "group_wait": "0s",
+            "group_interval": "1m",
+            "repeat_interval": "1h"
+          },
+          "isPaused": false,
+          "for": "0s"
+        }
+      ]
+    }
+  ]
+}
