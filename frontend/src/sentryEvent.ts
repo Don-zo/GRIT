@@ -1,6 +1,5 @@
 import type { ErrorEvent } from "@sentry/react";
 
-// Keep only Vite bundle locations. Page URLs may contain OAuth codes or IDs.
 function bundleUrl(value?: string) {
   if (!value) return;
   try {
@@ -18,7 +17,6 @@ const errorTypes = new Set([
   "EvalError", "AggregateError", "DOMException", "AxiosError",
 ]);
 
-// Free-form exception messages and SDK context can contain user input.
 export function sanitizeEvent(event: ErrorEvent): ErrorEvent | null {
   if (!event.exception?.values?.length) return null;
   return {

@@ -1,4 +1,10 @@
-import { captureException, dedupeIntegration, globalHandlersIntegration, init, reactErrorHandler } from "@sentry/react";
+import {
+  captureException,
+  dedupeIntegration,
+  globalHandlersIntegration,
+  init,
+  reactErrorHandler,
+} from "@sentry/react";
 import { sanitizeEvent } from "./sentryEvent";
 
 const enabled = import.meta.env.PROD && !!import.meta.env.VITE_SENTRY_DSN;
@@ -16,13 +22,16 @@ if (enabled) {
   });
 }
 
-export const rootErrorHandlers = enabled ? {
-  onCaughtError: reactErrorHandler(),
-  onUncaughtError: reactErrorHandler(),
-  onRecoverableError: reactErrorHandler(),
-} : undefined;
+const reportHandledError = reactErrorHandler((error) => console.error(error));
 
-// React already reports render errors through onCaughtError.
+export const rootErrorHandlers = enabled
+  ? {
+      onCaughtError: reportHandledError,
+      onUncaughtError: reactErrorHandler(),
+      onRecoverableError: reportHandledError,
+    }
+  : undefined;
+
 export const reportRouterError = enabled
   ? (error: unknown, info: { errorInfo?: unknown }) => {
       if (!info.errorInfo && error instanceof Error) captureException(error);
