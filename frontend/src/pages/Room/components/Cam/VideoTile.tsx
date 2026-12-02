@@ -61,7 +61,7 @@ export default function VideoTile({
           autoPlay
           playsInline
           muted
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover -scale-x-100"
         />
       )}
       <audio ref={audioRef} autoPlay className="hidden" />

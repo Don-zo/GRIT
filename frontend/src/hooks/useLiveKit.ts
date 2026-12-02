@@ -12,10 +12,7 @@ import {
   Participant,
 } from "livekit-client";
 import type { UseLiveKitProps, ParticipantData } from "@/types/livekit";
-import { MirrorVideoProcessor } from "@/pages/Room/utils/mirrorVideoProcessor";
-import { BackgroundBlurMirrorProcessor } from "@/pages/Room/utils/backgroundBlurMirrorProcessor";
-
-type CameraProcessorKind = "mirror" | "background-blur";
+import { BackgroundProcessor } from "@livekit/track-processors";
 
 const getParticipantImageUrl = (metadata?: string): string | null => {
   if (!metadata) return null;
@@ -63,7 +60,6 @@ export const useLiveKit = ({
   const onDataReceivedRef = useRef(onDataReceived);
   const isMediaTogglePendingRef = useRef(false);
   const isBackgroundBlurEnabledRef = useRef(false);
-  const appliedProcessorKindRef = useRef<CameraProcessorKind | null>(null);
 
   useEffect(() => {
     onDataReceivedRef.current = onDataReceived;
@@ -88,31 +84,20 @@ export const useLiveKit = ({
     setIsMediaTogglePending(pending);
   }, []);
 
-  // 카메라 트랙에 좌우반전(+ 필요 시 배경 흐림)을 적용해 송출 (본인 화면 + 상대방 화면 모두 동일하게 적용)
-  const applyCameraVideoProcessor = useCallback(
+  const syncCameraBlur = useCallback(
     async (participant: LocalParticipant) => {
       const cameraTrack = participant.getTrackPublication(Track.Source.Camera)
         ?.track as LocalVideoTrack | undefined;
       if (!cameraTrack) return;
 
-      const targetKind: CameraProcessorKind = isBackgroundBlurEnabledRef.current
-        ? "background-blur"
-        : "mirror";
-
-      if (
-        appliedProcessorKindRef.current === targetKind &&
-        cameraTrack.getProcessor()
-      ) {
-        return;
-      }
-
       try {
-        await cameraTrack.setProcessor(
-          targetKind === "background-blur"
-            ? new BackgroundBlurMirrorProcessor()
-            : new MirrorVideoProcessor(),
-        );
-        appliedProcessorKindRef.current = targetKind;
+        if (participant.isCameraEnabled && isBackgroundBlurEnabledRef.current) {
+          await cameraTrack.setProcessor(
+            BackgroundProcessor({ mode: "background-blur", blurRadius: 10 }),
+          );
+        } else {
+          await cameraTrack.stopProcessor(false);
+        }
       } catch (err) {
         console.error("카메라 영상 처리 적용 실패:", err);
       }
@@ -128,10 +113,10 @@ export const useLiveKit = ({
 
       const participant = roomRef.current?.localParticipant;
       if (participant?.isCameraEnabled) {
-        await applyCameraVideoProcessor(participant);
+        await syncCameraBlur(participant);
       }
     },
-    [applyCameraVideoProcessor],
+    [syncCameraBlur],
   );
 
   // 참가자 데이터 업데이트
@@ -349,9 +334,7 @@ export const useLiveKit = ({
       const participant = roomRef.current.localParticipant;
       const nextEnabled = !participant.isCameraEnabled;
       await participant.setCameraEnabled(nextEnabled);
-      if (nextEnabled) {
-        await applyCameraVideoProcessor(participant);
-      }
+      await syncCameraBlur(participant);
       syncLocalMediaState(participant);
     } catch (err) {
       console.error("카메라 토글 실패:", err);
@@ -360,7 +343,7 @@ export const useLiveKit = ({
     } finally {
       setMediaTogglePending(false);
     }
-  }, [setMediaTogglePending, syncLocalMediaState, applyCameraVideoProcessor]);
+  }, [setMediaTogglePending, syncLocalMediaState, syncCameraBlur]);
 
   // 로컬 비디오/오디오 활성화
   const enableCameraAndMicrophone = useCallback(async () => {
@@ -368,7 +351,7 @@ export const useLiveKit = ({
 
     try {
       await roomRef.current.localParticipant.setCameraEnabled(true);
-      await applyCameraVideoProcessor(roomRef.current.localParticipant);
+      await syncCameraBlur(roomRef.current.localParticipant);
       await roomRef.current.localParticipant.setMicrophoneEnabled(true);
       syncLocalMediaState(roomRef.current.localParticipant);
     } catch (err) {
@@ -376,7 +359,7 @@ export const useLiveKit = ({
       setError(err as Error);
       syncLocalMediaState(roomRef.current.localParticipant);
     }
-  }, [syncLocalMediaState, applyCameraVideoProcessor]);
+  }, [syncLocalMediaState, syncCameraBlur]);
 
   // 초기 연결
   useEffect(() => {
