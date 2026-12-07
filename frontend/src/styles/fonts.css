@@ -1,6 +1,15 @@
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css");
 
+@font-face {
+  font-family: "GritLogo";
+  font-weight: 800;
+  font-display: block;
+  src: url("../assets/fonts/grit-logo.woff2") format("woff2");
+}
+
 @theme {
+    --font-logo: "GritLogo", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+
     --text-h1: 32px;
     --leading-h1: 42px;
     --font-weight-h1: 700;

@@ -6,7 +6,7 @@ const LoginPage = () => {
   return (
     <div className="min-h-screen w-full bg-[linear-gradient(180deg,rgba(34,34,34,0)_0%,rgba(62,115,88,0.3)_100%)]">
       <div className="flex min-h-screen flex-col items-center justify-center px-4">
-        <h1 className="mb-10 text-4xl font-extrabold tracking-wide text-[var(--color-green-semidark)]/80">
+        <h1 className="mb-10 font-logo text-4xl font-extrabold tracking-wide text-[var(--color-green-semidark)]/80">
           <Link to={PATHS.LANDING} aria-label="랜딩 페이지">
             GRIT
           </Link>
