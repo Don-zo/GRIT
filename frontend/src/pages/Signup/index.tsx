@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import SocialLoginButton from "@/components/auth/SocialLoginButton";
 import { PATHS } from "@/routes/path";
+import { Header } from "@/components/Header";
 import { redirectToGoogleAuth } from "@/utils/oauth";
 import { getAccessToken } from "@/utils/tokenStorage";
 
@@ -44,17 +45,14 @@ const SignupPage = () => {
       </div>
 
       <div className="relative z-10 flex min-h-screen flex-col">
-        <header className="px-8 pt-6">
-          <h1 className="text-4xl font-extrabold text-[var(--color-green-semidark)]/80">
-            <Link
-              to={PATHS.LANDING}
-              className="cursor-pointer"
-              aria-label="랜딩 페이지"
-            >
-              GRIT
-            </Link>
-          </h1>
-        </header>
+        <Header
+          variant="transparent"
+          alwaysVisible
+          showActions={false}
+          logoTo={PATHS.LANDING}
+          logoLabel="랜딩 페이지"
+        />
+        <div className="h-18 shrink-0" aria-hidden="true" />
 
         <main className="flex flex-1 text-center items-center sm:pl-16 md:pl-32 lg:pl-56 xl:pl-64">
           <div className="w-full flex">
@@ -71,19 +69,7 @@ const SignupPage = () => {
                   provider="google"
                   onClick={handleGoogleLogin}
                 />
-                {/* <SocialLoginButton provider="naver" />
-                <SocialLoginButton provider="kakao" /> */}
               </div>
-
-              {/* <p className="mt-6 w-[320px] max-w-[92vw] text-center text-[11px] text-[#6b8a7a]">
-                이미 계정이 있으신가요?{" "}
-                <a
-                  href="#"
-                  className="font-semibold underline underline-offset-2"
-                >
-                  로그인
-                </a>
-              </p> */}
             </div>
           </div>
         </main>
