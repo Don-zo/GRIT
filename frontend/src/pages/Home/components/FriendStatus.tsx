@@ -1,6 +1,4 @@
-import { BookOpen } from "lucide-react";
 import type { ActivityStatus } from "@/apis/domains/friend/type";
-
 import { statusInfo } from "./friendStatusInfo";
 
 export default function FriendStatus({
@@ -11,26 +9,14 @@ export default function FriendStatus({
   badge?: boolean;
 }) {
   const { label, color } = statusInfo[status];
-  const icon = status === "STUDYING" ? (
-    <BookOpen aria-hidden size={badge ? 15 : 13} strokeWidth={2.5} />
+  return badge ? (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute -bottom-0.5 right-0 h-4 w-4 rounded-full border-[3px] border-[#2E323A] bg-current transition-colors ${color}`}
+    />
   ) : (
-    <span className={badge ? "size-2.5 rounded-full bg-current" : "size-2 rounded-full bg-current"} />
-  );
-
-  if (badge) {
-    return (
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute -bottom-1 -right-0.5 grid size-5 place-items-center rounded-full bg-[#2E323A] transition-colors ${color}`}
-      >
-        {icon}
-      </span>
-    );
-  }
-
-  return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ${color}`}>
-      {icon}
+      <span className="h-2 w-2 rounded-full bg-current" />
       {label}
     </span>
   );
