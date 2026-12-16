@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Track } from "livekit-client";
 import type { LocalParticipant } from "livekit-client";
+import { getHorizontalOverflow, panPosition } from "./videoPan";
 
 type VideoTileProps = {
   participant?: LocalParticipant;
@@ -15,7 +16,29 @@ export default function VideoTile({
 }: VideoTileProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const lastX = useRef(0);
+  const [positionX, setPositionX] = useState(50);
   const shouldRenderVideo = Boolean(videoTrack || participant);
+
+  function handlePointerDown(event: PointerEvent<HTMLVideoElement>) {
+    const video = event.currentTarget;
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    if (!getHorizontalOverflow(video)) return;
+
+    video.setPointerCapture(event.pointerId);
+    lastX.current = event.clientX;
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLVideoElement>) {
+    const video = event.currentTarget;
+    if (event.pointerType !== "mouse" || !(event.buttons & 1)) return;
+    if (!video.hasPointerCapture(event.pointerId)) return;
+
+    const deltaX = event.clientX - lastX.current;
+    lastX.current = event.clientX;
+    const overflow = getHorizontalOverflow(video);
+    setPositionX((current) => panPosition(current, deltaX, overflow));
+  }
 
   useEffect(() => {
     const track = participant
@@ -61,7 +84,11 @@ export default function VideoTile({
           autoPlay
           playsInline
           muted
-          className="w-full h-full object-cover -scale-x-100"
+          draggable={false}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          style={{ objectPosition: `${positionX}% 50%` }}
+          className="w-full h-full object-cover -scale-x-100 select-none cursor-grab active:cursor-grabbing"
         />
       )}
       <audio ref={audioRef} autoPlay className="hidden" />

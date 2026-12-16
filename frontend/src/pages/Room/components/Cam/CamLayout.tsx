@@ -81,7 +81,7 @@ export default function CamLayout({ participants, pomodoro }: CamLayoutProps) {
 
           return (
             <div
-              key={box.id}
+              key={participant.id}
               className={`relative rounded-3xl bg-green-dark overflow-hidden ring-2 transition-colors ${
                 participant.isSpeaking ? "ring-white" : "ring-transparent"
               } ${box.className}`}
