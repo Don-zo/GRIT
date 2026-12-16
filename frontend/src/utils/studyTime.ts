@@ -10,25 +10,15 @@ export function formatStudySecondsAsClock(totalSeconds: number): string {
 
 export function getDisplayedStudySeconds(
   studyTime: MemberStudyTimeResponse | undefined,
-  clientNowMs: number = Date.now(),
+  clientNowMs: number = performance.now(),
   fetchedAtMs?: number,
 ): number {
   if (!studyTime) return 0;
 
   const base = Math.max(0, studyTime.currentWeekStudyTimeSeconds);
-  if (!studyTime.running || !studyTime.lastStartedAt) return base;
-
-  const serverNowMs = Date.parse(studyTime.serverNow);
-  const lastStartedMs = Date.parse(studyTime.lastStartedAt);
-  if (Number.isNaN(serverNowMs) || Number.isNaN(lastStartedMs)) return base;
-
-  const anchorMs = fetchedAtMs ?? clientNowMs;
-  const serverElapsedAtFetchMs = Math.max(0, serverNowMs - lastStartedMs);
-  const clientElapsedSinceFetchMs = Math.max(0, clientNowMs - anchorMs);
-
-  return (
-    base + Math.floor((serverElapsedAtFetchMs + clientElapsedSinceFetchMs) / 1000)
-  );
+  // The server total already includes the active session through serverNow.
+  if (!studyTime.running || fetchedAtMs == null) return base;
+  return base + Math.floor(Math.max(0, clientNowMs - fetchedAtMs) / 1000);
 }
 
 export function getStudyTimeProgressPercent(
