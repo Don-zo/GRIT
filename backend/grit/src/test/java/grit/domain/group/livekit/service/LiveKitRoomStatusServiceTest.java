@@ -4,11 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import livekit.LivekitModels.ParticipantInfo;
 import livekit.LivekitModels.Room;
 import livekit.LivekitWebhook.WebhookEvent;
@@ -29,11 +30,17 @@ class LiveKitRoomStatusServiceTest {
     @Mock
     private StringRedisTemplate redisTemplate;
 
+    @Mock
+    private RoomPresenceStore store;
+
+    @Mock
+    private LiveRoomDirectory directory;
+
     private LiveKitRoomStatusService service;
 
     @BeforeEach
     void setUp() {
-        service = new LiveKitRoomStatusService(redisTemplate);
+        service = new LiveKitRoomStatusService(redisTemplate, store, directory);
     }
 
     @Test
@@ -129,98 +136,42 @@ class LiveKitRoomStatusServiceTest {
     }
 
     @Test
-    void joinedEventAtomicallyUpdatesRoomAndParticipantIndexes() {
+    void joinPassesBothSessionIdentifiers() {
         WebhookEvent event = participantEvent("participant_joined", "group:CURRENT", "member", "PA_1");
-
         service.applyWebhookEvent(event);
-
-        verify(redisTemplate).execute(
-                any(RedisScript.class),
-                eq(List.of(
-                        "livekit:room:group:CURRENT:participants",
-                        "livekit:participant:member:rooms",
-                        "livekit:room:group:CURRENT:connections",
-                        "livekit:participant:member:rooms:indexed"
-                )),
-                eq("member"),
-                eq("group:CURRENT"),
-                eq("PA_1"),
-                eq("86400")
-        );
+        verify(store).update("participant_joined", event.getRoom(), 0, List.of(event.getParticipant()));
     }
 
     @Test
-    void leftEventPassesConnectionSidForStaleEventProtection() {
-        WebhookEvent event = participantEvent("participant_left", "group:CURRENT", "member", "PA_1");
-
-        service.applyWebhookEvent(event);
-
-        verify(redisTemplate).execute(
-                any(RedisScript.class),
-                eq(List.of(
-                        "livekit:room:group:CURRENT:participants",
-                        "livekit:participant:member:rooms",
-                        "livekit:room:group:CURRENT:connections",
-                        "livekit:participant:member:rooms:indexed"
-                )),
-                eq("member"),
-                eq("group:CURRENT"),
-                eq("PA_1"),
-                eq("86400")
-        );
+    void ignoresNonStandardParticipants() {
+        WebhookEvent event = participantEvent("participant_joined", "group:CURRENT", "member", "PA_1");
+        service.applyWebhookEvent(event.toBuilder().setParticipant(event.getParticipant().toBuilder()
+                .setKind(ParticipantInfo.Kind.AGENT)).build());
+        verifyNoInteractions(store);
     }
 
     @Test
-    void participantLeftReturnsGroupCodeWhenRoomBecomesEmpty() {
+    void onlyConfirmedLastLeaveReturnsGroupCode() {
         WebhookEvent event = participantEvent("participant_left", "group:ABC123", "member", "PA_1");
-        when(redisTemplate.execute(
-                any(RedisScript.class),
-                eq(List.of(
-                        "livekit:room:group:ABC123:participants",
-                        "livekit:participant:member:rooms",
-                        "livekit:room:group:ABC123:connections",
-                        "livekit:participant:member:rooms:indexed"
-                )),
-                eq("member"),
-                eq("group:ABC123"),
-                eq("PA_1"),
-                eq("86400")
-        )).thenReturn(0L);
-
+        when(store.update("participant_left", event.getRoom(), 0, List.of(event.getParticipant())))
+                .thenReturn(-1L, 1L, 0L);
+        assertThat(service.applyWebhookEvent(event)).isEmpty();
+        assertThat(service.applyWebhookEvent(event)).isEmpty();
         assertThat(service.applyWebhookEvent(event)).contains("ABC123");
     }
 
     @Test
-    void participantLeftDoesNotReturnGroupCodeWhenParticipantRemains() {
-        WebhookEvent event = participantEvent("participant_left", "group:ABC123", "member", "PA_1");
-        when(redisTemplate.execute(
-                any(RedisScript.class),
-                eq(List.of(
-                        "livekit:room:group:ABC123:participants",
-                        "livekit:participant:member:rooms",
-                        "livekit:room:group:ABC123:connections",
-                        "livekit:participant:member:rooms:indexed"
-                )),
-                eq("member"),
-                eq("group:ABC123"),
-                eq("PA_1"),
-                eq("86400")
-        )).thenReturn(1L);
-
-        assertThat(service.applyWebhookEvent(event)).isEmpty();
+    void fallbackDistinguishesUnavailableFromEmpty() {
+        when(redisTemplate.executePipelined(any(RedisCallback.class))).thenThrow(new QueryTimeoutException("timeout"));
+        when(directory.counts(List.of("ABC123"))).thenReturn(Map.of("ABC123", 0), Map.of());
+        assertThat(service.getParticipantCount("ABC123")).isZero();
+        assertThat(service.getParticipantCount("ABC123")).isNull();
     }
 
     @Test
     void ignoresEventsOutsideManagedGroupRooms() {
-        WebhookEvent event = participantEvent("participant_joined", "external-room", "member", "PA_1");
-
-        service.applyWebhookEvent(event);
-
-        verify(redisTemplate, never()).execute(
-                any(RedisScript.class),
-                any(),
-                any()
-        );
+        service.applyWebhookEvent(participantEvent("participant_joined", "external-room", "member", "PA_1"));
+        verifyNoInteractions(store);
     }
 
     private WebhookEvent participantEvent(
@@ -231,7 +182,7 @@ class LiveKitRoomStatusServiceTest {
     ) {
         return WebhookEvent.newBuilder()
                 .setEvent(eventName)
-                .setRoom(Room.newBuilder().setName(roomName))
+                .setRoom(Room.newBuilder().setName(roomName).setSid("RM_1"))
                 .setParticipant(ParticipantInfo.newBuilder()
                         .setIdentity(identity)
                         .setSid(participantSid))

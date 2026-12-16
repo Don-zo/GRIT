@@ -19,10 +19,10 @@ public record GroupInfoResponseDto(
     @Schema(description = "이미지 URL", example = "https://grit-s3.ap-northeast-2.amazonaws.com/profile/default.png", nullable = true)
     String imageUrl,
 
-    @Schema(description = "LiveKit 방 라이브 여부", example = "true")
-    boolean isLive,
+    @Schema(description = "LiveKit 방 라이브 여부", example = "true", nullable = true)
+    Boolean isLive,
 
-    @Schema(description = "LiveKit 방 참여자 수", example = "3")
-    int liveParticipantCount
+    @Schema(description = "LiveKit 방 참여자 수", example = "3", nullable = true)
+    Integer liveParticipantCount
 ) {
 }
