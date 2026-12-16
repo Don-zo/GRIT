@@ -14,6 +14,7 @@ import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;
 import io.livekit.server.RoomServiceClient;
 import jakarta.annotation.PostConstruct;
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -62,6 +63,22 @@ public class LiveKitService {
                 new CanPublishData(false)
         );
         return token;
+    }
+
+    public void updateStatus(Member member, String groupCode, String message) {
+        Group group = groupService.findGroupByCode(groupCode);
+        checkPermission(member, group);
+        try {
+            var response = client.updateParticipant(
+                    roomName(group.getCode()), member.getNickname(),
+                    null, null, null, Map.of("grit.status", message.strip())
+            ).execute();
+            if (!response.isSuccessful()) {
+                throw new IllegalStateException("LiveKit 상태 변경 실패: " + response.code());
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("LiveKit 상태 변경 실패", e);
+        }
     }
 
     public void sendReaction(Member member, String groupCode, ReactionEmoji emoji) {

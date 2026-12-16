@@ -12,6 +12,7 @@ import {
   Participant,
 } from "livekit-client";
 import type { UseLiveKitProps, ParticipantData } from "@/types/livekit";
+import { readStatus, STATUS_KEY } from "@/utils/roomStatus";
 import { BackgroundProcessor } from "@livekit/track-processors";
 
 const getParticipantImageUrl = (metadata?: string): string | null => {
@@ -132,6 +133,7 @@ export const useLiveKit = ({
       setParticipants((prev) => {
         const next = new Map(prev);
         const participantData: ParticipantData = {
+          statusMessage: readStatus(participant.attributes),
           identity: participant.identity,
           name: participant.name || participant.identity,
           imageUrl: getParticipantImageUrl(participant.metadata),
@@ -188,6 +190,13 @@ export const useLiveKit = ({
         .on(RoomEvent.Connected, () => {
           setIsConnected(true);
           syncLocalParticipant(newRoom.localParticipant);
+        })
+        .on(RoomEvent.ParticipantAttributesChanged, (changed, participant) => {
+          if (STATUS_KEY in changed) updateParticipant(participant);
+        })
+        .on(RoomEvent.Reconnected, () => {
+          syncLocalParticipant(newRoom.localParticipant);
+          newRoom.remoteParticipants.forEach(updateParticipant);
         })
         .on(RoomEvent.Disconnected, () => {
           setIsConnected(false);

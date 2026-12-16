@@ -3,6 +3,7 @@ package grit.domain.group.livekit.controller;
 import grit.domain.auth.infrastructure.jwt.MemberPrincipal;
 import grit.domain.group.livekit.constraint.ReactionEmoji;
 import grit.domain.group.livekit.dto.LiveKitReactionRequestDto;
+import grit.domain.group.livekit.dto.LiveKitStatusRequestDto;
 import grit.domain.group.livekit.dto.SupportReactionsResponseDto;
 import grit.domain.group.livekit.service.LiveKitService;
 import grit.domain.member.entity.Member;
@@ -22,6 +23,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -58,6 +60,17 @@ public class LiveKitController {
     public ResponseEntity<List<SupportReactionsResponseDto>> getSupportReactions() {
 
         return ResponseEntity.ok(SUPPORTED_REACTIONS);
+    }
+
+    @Operation(summary = "본인 상태 변경", description = "빈 문자열을 보내면 상태가 해제됩니다.")
+    @PutMapping("/status")
+    public ResponseEntity<Void> updateStatus(
+            @AuthenticationPrincipal MemberPrincipal memberPrincipal,
+            @PathVariable String groupCode,
+            @Valid @RequestBody LiveKitStatusRequestDto requestDto) {
+        Member member = memberService.findMemberById(memberPrincipal.id());
+        liveKitService.updateStatus(member, groupCode, requestDto.message());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/reaction")

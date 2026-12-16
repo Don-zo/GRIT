@@ -30,6 +30,10 @@ export const getReactions = async (groupCode: string): Promise<Reaction[]> => {
   return response.data;
 };
 
+export const updateRoomStatus = async (groupCode: string, message: string) => {
+  await apiClient.put(ENDPOINTS.LIVEKIT.STATUS(groupCode), { message });
+};
+
 export const sendReaction = async (
   groupCode: string,
   body: SendReactionRequest,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
-import { checkIsInOtherRoom, getLiveKitToken } from "@/apis/domains/livekit/api";
+import { checkIsInOtherRoom, getLiveKitToken, updateRoomStatus } from "@/apis/domains/livekit/api";
 import { LIVEKIT_URL } from "@/apis/constants/endpoints";
 import { useLiveKit } from "@/hooks/useLiveKit";
 import { useToastContext } from "@/contexts/ToastContext";
@@ -186,7 +186,27 @@ export function useRoomLiveKit(
     };
   }, []);
 
+  const [savingStatus, setSavingStatus] = useState(false);
+  const myStatus = remoteParticipants.find(
+    (participant) => participant.identity === room?.localParticipant.identity,
+  )?.statusMessage ?? "";
+
+  async function changeStatus(message: string) {
+    if (!groupCode || !isConnected || savingStatus) return;
+    setSavingStatus(true);
+    try {
+      await updateRoomStatus(groupCode, message);
+    } catch {
+      notify("상태를 변경하지 못했어요. 다시 시도해 주세요.", "error");
+    } finally {
+      setSavingStatus(false);
+    }
+  }
+
   return {
+    myStatus,
+    changeStatus,
+    statusDisabled: !room || !isConnected || savingStatus,
     remoteParticipants,
     isConnected,
     isMicrophoneEnabled,
