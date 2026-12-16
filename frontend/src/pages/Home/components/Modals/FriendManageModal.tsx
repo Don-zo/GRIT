@@ -1,3 +1,5 @@
+import FriendStatus from "../FriendStatus";
+import { statusInfo } from "../friendStatusInfo";
 import { User } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +32,11 @@ export default function FriendManageModal({
     queryFn: friendApi.getList,
     enabled: open,
   });
+
+  const sortedFriends = [...friends].sort((a, b) =>
+    (a.activityStatus ? statusInfo[a.activityStatus].order : 3) -
+    (b.activityStatus ? statusInfo[b.activityStatus].order : 3)
+  );
 
   const { mutateAsync: removeFriend } = useMutation({
     mutationFn: (nickname: string) => friendApi.removeFriend(nickname),
@@ -93,14 +100,14 @@ export default function FriendManageModal({
           )}
           {!isLoading && !isError && friends.length > 0 && (
             <ul className="mx-auto mt-3 w-full max-w-[320px]">
-              {friends.map((friend) => {
+              {sortedFriends.map((friend) => {
                 const isRemoving = removingNickname === friend.nickname;
                 return (
                   <li
                     key={friend.nickname}
                     className="flex items-center justify-between py-2.5"
                   >
-                    <div className="flex flex-row items-center gap-4">
+                    <div className="flex min-w-0 items-center gap-3 pr-3">
                       <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#3E7358]">
                         {friend.imageUrl ? (
                           <img
@@ -112,9 +119,12 @@ export default function FriendManageModal({
                           <User size={20} className="text-white" />
                         )}
                       </div>
-                      <span className="text-sm font-medium text-[#D6FDE5]">
-                        {friend.nickname}
-                      </span>
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="truncate text-sm font-medium text-[#D6FDE5]">
+                          {friend.nickname}
+                        </span>
+                        {friend.activityStatus && <FriendStatus status={friend.activityStatus} />}
+                      </div>
                     </div>
                     <button
                       type="button"

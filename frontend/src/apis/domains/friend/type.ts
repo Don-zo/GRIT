@@ -4,7 +4,10 @@ export interface Friend {
   introduction: string;
 }
 
+export type ActivityStatus = "STUDYING" | "ONLINE" | "OFFLINE";
+
 export interface FriendDetail {
+  activityStatus?: ActivityStatus;
   nickname: string;
   introduction: string;
   imageUrl: string;

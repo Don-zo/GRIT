@@ -1,3 +1,5 @@
+import FriendStatus from "./FriendStatus";
+import { statusInfo } from "./friendStatusInfo";
 import { useState } from "react";
 import { Plus, User, UserCog } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -17,6 +19,7 @@ type LeftSidebarProps = {
 interface HoveredProfile {
   nickname: string;
   introduction: string;
+  isFriend?: boolean;
 }
 
 export default function LeftSidebar({
@@ -40,6 +43,8 @@ export default function LeftSidebar({
   } = useQuery({
     queryKey: QUERY_KEYS.friend.all,
     queryFn: friendApi.getList,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: "always",
   });
 
   const myNickname = member?.nickname?.trim() || member?.email || "나";
@@ -60,7 +65,7 @@ export default function LeftSidebar({
   } | null>(null);
 
   const handleMouseEnter = (
-    e: React.MouseEvent<HTMLButtonElement>,
+    e: React.SyntheticEvent<HTMLButtonElement>,
     profile: HoveredProfile,
   ) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -152,15 +157,12 @@ export default function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => onSelectFriend?.(f.nickname)}
-                  onMouseEnter={(e) =>
-                    handleMouseEnter(e, {
-                      nickname: f.nickname,
-                      introduction: f.introduction,
-                    })
-                  }
+                  onMouseEnter={(e) => handleMouseEnter(e, { ...f, isFriend: true })}
+                  onFocus={(e) => handleMouseEnter(e, { ...f, isFriend: true })}
+                  onBlur={handleMouseLeave}
                   onMouseLeave={handleMouseLeave}
-                  className="flex w-full flex-col items-center"
-                  aria-label={`${f.nickname} 프로필`}
+                  className="relative flex w-full flex-col items-center"
+                  aria-label={`${f.nickname} 프로필${f.activityStatus ? ", " + statusInfo[f.activityStatus].label : ""}`}
                 >
                   <div
                     className={[
@@ -180,6 +182,7 @@ export default function LeftSidebar({
                       <User size={22} className="text-white" />
                     )}
                   </div>
+                  {f.activityStatus && <FriendStatus status={f.activityStatus} badge />}
                 </button>
               </div>
             );
@@ -189,6 +192,9 @@ export default function LeftSidebar({
           <FriendTooltip
             nickname={hovered.nickname}
             introduction={hovered.introduction}
+            status={hovered.isFriend
+              ? friends.find((f) => f.nickname === hovered.nickname)?.activityStatus
+              : undefined}
             top={tooltipPosition.top}
             left={tooltipPosition.left}
           />

@@ -3,6 +3,9 @@ import { ENDPOINTS } from "@/apis/constants/endpoints";
 import type { FriendDetail } from "@/apis/domains/friend/type";
 
 export const friendApi = {
+  heartbeat: async () => {
+    await apiClient.put(ENDPOINTS.FRIEND.PRESENCE);
+  },
   getList: async (): Promise<FriendDetail[]> => {
     const response = await apiClient.get<FriendDetail[]>(ENDPOINTS.FRIEND.LIST);
     return response.data;

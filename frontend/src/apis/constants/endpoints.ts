@@ -28,6 +28,7 @@ export const ENDPOINTS = {
   },
   FRIEND: {
     LIST: "/api/friends",
+    PRESENCE: "/api/friends/presence",
     DETAIL: (nickname: string) => `/api/friends/${nickname}`,
   },
   LIVEKIT: {
