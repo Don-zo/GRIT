@@ -1,5 +1,5 @@
 type LiveBadgeProps = {
-  isLive: boolean;
+  isLive: boolean | null;
 };
 
 const LiveBadge = ({ isLive }: LiveBadgeProps) => {
@@ -8,9 +8,9 @@ const LiveBadge = ({ isLive }: LiveBadgeProps) => {
       <span
         className={`h-2.5 w-2.5 rounded-full ${isLive ? "bg-red-600 animate-pulse" : "bg-gray-400"}`}
       />
-        <span className="text-[11px] font-medium tracking-wide text-white">
-            LIVE
-        </span>
+      <span className="text-[11px] font-medium tracking-wide text-white">
+        {isLive == null ? "확인 불가" : "LIVE"}
+      </span>
     </div>
   );
 };

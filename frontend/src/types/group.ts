@@ -3,6 +3,6 @@ export interface Group {
   name: string;
   memberCount: number;
   imageUrl?: string;
-  isLive: boolean;
-  liveParticipantCount: number;
+  isLive: boolean | null;
+  liveParticipantCount: number | null;
 }
