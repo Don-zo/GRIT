@@ -1,3 +1,5 @@
+import { useOutletContext } from "react-router-dom";
+import type { ActivityStatus } from "@/apis/domains/friend/type";
 import FriendStatus from "./FriendStatus";
 import { statusInfo } from "./friendStatusInfo";
 import { useState } from "react";
@@ -47,6 +49,7 @@ export default function LeftSidebar({
     refetchOnWindowFocus: "always",
   });
 
+  const myStatus = useOutletContext<ActivityStatus | null | undefined>();
   const myNickname = member?.nickname?.trim() || member?.email || "나";
   const myIntroduction = member?.introduction?.trim() ?? "";
 
@@ -108,7 +111,12 @@ export default function LeftSidebar({
                 }
                 onMouseLeave={handleMouseLeave}
                 className="flex w-full flex-col items-center"
-                aria-label="내 프로필"
+                onFocus={(e) => handleMouseEnter(e, {
+                  nickname: myNickname,
+                  introduction: myIntroduction,
+                })}
+                onBlur={handleMouseLeave}
+                aria-label={myStatus ? `내 프로필, ${statusInfo[myStatus].label}` : "내 프로필"}
               >
                 <div
                   className={[
@@ -127,6 +135,7 @@ export default function LeftSidebar({
                     <User size={22} className="text-white" />
                   )}
                 </div>
+                {myStatus && <FriendStatus status={myStatus} badge />}
               </button>
             </div>
             <div
@@ -194,7 +203,7 @@ export default function LeftSidebar({
             introduction={hovered.introduction}
             status={hovered.isFriend
               ? friends.find((f) => f.nickname === hovered.nickname)?.activityStatus
-              : undefined}
+              : myStatus ?? undefined}
             top={tooltipPosition.top}
             left={tooltipPosition.left}
           />
