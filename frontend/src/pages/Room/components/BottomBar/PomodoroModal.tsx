@@ -182,8 +182,6 @@ export default function PomodoroModal({
   initialStudyMinutes = 45,
   initialRepeat = 1,
 }: PomodoroModalProps) {
-  if (!open) return null;
-
   const isBreak = status === "BREAK";
   const canPause = status === "RUNNING";
   const canResume = status === "PAUSED" && !isResuming;
@@ -196,7 +194,7 @@ export default function PomodoroModal({
   const [repeat, setRepeat] = useState(clampTotalRounds(initialRepeat));
   const [enabled, setEnabled] = useState(true);
 
-  const breakMinutes = ONE_HOUR_MINUTES - studyMinutes;
+  if (!open) return null;
 
   const handleChangeRepeat = (delta: number) => {
     setRepeat((prev) => clampTotalRounds(prev + delta));

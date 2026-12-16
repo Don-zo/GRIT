@@ -79,7 +79,7 @@ const RoomPage = () => {
             <CamLayout
               participants={participants}
               pomodoro={
-                <RoomPomodoro pomodoroStatus={pomodoro.pomodoroStatus} />
+                <RoomPomodoro pomodoroStatus={pomodoro.displayStatus} />
               }
             />
           </div>
@@ -105,7 +105,7 @@ const RoomPage = () => {
         <BottomBar
           reactions={reactions.reactions}
           onSendReaction={reactions.handleSendReaction}
-          pomodoroStatus={pomodoro.pomodoroStatus?.status}
+          pomodoroStatus={pomodoro.displayStatus?.status}
           isStartingPomodoro={pomodoro.isStartingPomodoro}
           isPausingPomodoro={pomodoro.isPausingPomodoro}
           isResumingPomodoro={pomodoro.isResumingPomodoro}

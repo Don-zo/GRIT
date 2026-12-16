@@ -6,6 +6,7 @@ export function usePausePomodoro(groupCode: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    scope: { id: `pomodoro-${groupCode}` },
     mutationFn: () => pomodoroApi.pause(groupCode!),
     onSuccess: (data) => {
       if (!groupCode) return;

@@ -6,6 +6,7 @@ export function useResumePomodoro(groupCode: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    scope: { id: `pomodoro-${groupCode}` },
     mutationFn: () => pomodoroApi.resume(groupCode!),
     onSuccess: (data) => {
       if (!groupCode) return;
