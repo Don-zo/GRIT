@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import tools.jackson.databind.json.JsonMapper;
@@ -54,6 +55,19 @@ class FriendServiceTest {
         assertThat(new JsonMapper().writeValueAsString(result.get(1)))
                 .contains("\"id\":2", "\"nickname\":\"b\"", "\"activityStatus\":\"ONLINE\"")
                 .doesNotContain("email", "member");
+    }
+
+    @Test
+    void keepsStudyStatusWhenHeartbeatLookupFails() {
+        Member me = mock(Member.class);
+        Member friend = friend(1, "a");
+        when(me.getFriends()).thenReturn(Set.of(friend));
+        when(rooms.getActiveParticipants(List.of("a"))).thenReturn(Set.of("a"));
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.multiGet(List.of("presence:online:1"))).thenThrow(new QueryTimeoutException("timeout"));
+
+        assertThat(service.getFriendList(me)).extracting(FriendResponseDto::activityStatus)
+                .containsExactly(STUDYING);
     }
 
     private Member friend(long id, String nickname) {

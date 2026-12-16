@@ -10,6 +10,13 @@ public record FriendResponseDto(
         ActivityStatus activityStatus
 ) {
     public enum ActivityStatus {
-        OFFLINE, ONLINE, STUDYING
+        OFFLINE, ONLINE, STUDYING;
+
+        public static ActivityStatus resolve(boolean studying, boolean online) {
+            if (studying) {
+                return STUDYING;
+            }
+            return online ? ONLINE : OFFLINE;
+        }
     }
 }
