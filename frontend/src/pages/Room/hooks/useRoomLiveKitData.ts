@@ -9,6 +9,7 @@ export function useRoomLiveKitData(groupCode: string | undefined) {
   const studyTime = useRoomStudyTime({
     groupCode,
     pomodoroStatus: pomodoro.pomodoroStatus,
+    pomodoroPreview: pomodoro.preview,
   });
 
   const handleDataReceived = useCallback(

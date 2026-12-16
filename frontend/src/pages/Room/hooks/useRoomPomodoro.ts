@@ -1,5 +1,7 @@
+import { confirmedDisplay, displayRemainingMs, previewPomodoro, type PomodoroAction, type PomodoroPreview } from "@/utils/timerPreview";
+import { normalizeStartPomodoroRequest } from "@/apis/domains/pomodoro/type";
 import { hasValidPomodoroTimes, phaseRemainingMs } from "@/utils/timerSync";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -49,13 +51,13 @@ export function useRoomPomodoro(groupCode: string | undefined) {
     previousPhaseRef.current = pomodoroStatus.phase;
   }, [pomodoroStatus]);
 
-  const { mutate: startPomodoro, isPending: isStartingPomodoro } =
+  const { mutateAsync: startPomodoro, isPending: isStartingPomodoro } =
     useStartPomodoro(groupCode);
-  const { mutate: pausePomodoro, isPending: isPausingPomodoro } =
+  const { mutateAsync: pausePomodoro, isPending: isPausingPomodoro } =
     usePausePomodoro(groupCode);
-  const { mutate: resumePomodoro, isPending: isResumingPomodoro } =
+  const { mutateAsync: resumePomodoro, isPending: isResumingPomodoro } =
     useResumePomodoro(groupCode);
-  const { mutate: stopPomodoro, isPending: isStoppingPomodoro } =
+  const { mutateAsync: stopPomodoro, isPending: isStoppingPomodoro } =
     useStopPomodoro(groupCode);
 
   useEffect(() => {
@@ -84,49 +86,48 @@ export function useRoomPomodoro(groupCode: string | undefined) {
     [groupCode, queryClient],
   );
 
-  const handleStart = useCallback(
-    (body: StartPomodoroRequest) => {
-      if (!groupCode) return;
-      startPomodoro(body);
-    },
-    [groupCode, startPomodoro],
-  );
+  const [pending, setPending] = useState<{
+    groupCode: string;
+    preview: PomodoroPreview;
+  }>();
+  const preview = pending?.groupCode === groupCode ? pending?.preview : undefined;
+  const [bound, setBound] = useState<{ deadline: string | null; ceilingMs: number }>();
+  const displayStatus = preview ?? confirmedDisplay(pomodoroStatus, bound);
 
-  const handlePause = useCallback(() => {
+  const submit = async (action: PomodoroAction) => {
     if (!groupCode) return;
-
-    pausePomodoro(undefined, {
-      onError: () => {
-        void refetchPomodoroStatus();
-      },
-    });
-  }, [groupCode, pausePomodoro, refetchPomodoroStatus]);
-
-  const handleResume = useCallback(() => {
-    if (!groupCode) return;
-
-    resumePomodoro(undefined, {
-      onError: () => {
-        void refetchPomodoroStatus();
-      },
-    });
-  }, [groupCode, refetchPomodoroStatus, resumePomodoro]);
-
-  const handleStop = useCallback(() => {
-    if (!groupCode) return;
-    stopPomodoro();
-  }, [groupCode, stopPomodoro]);
+    const next = previewPomodoro(displayStatus, action, performance.now());
+    if (!next) return;
+    setPending({ groupCode, preview: next });
+    try {
+      const result = await (typeof action === "object" ? startPomodoro(action)
+        : action === "pause" ? pausePomodoro()
+        : action === "resume" ? resumePomodoro()
+        : stopPomodoro());
+      setBound(result.status === "RUNNING" && next.status === "RUNNING"
+        ? { deadline: result.focusEndsAt, ceilingMs: displayRemainingMs(next) }
+        : undefined);
+    } catch {
+      toast.error("뽀모도로 변경에 실패했어요. 상태를 다시 확인합니다.");
+      void refetchPomodoroStatus();
+    } finally {
+      // Earlier responses must not clear a more recent click.
+      setPending((current) => current?.preview === next ? undefined : current);
+    }
+  };
 
   return {
     pomodoroStatus,
+    displayStatus,
+    preview,
     isStartingPomodoro,
     isPausingPomodoro,
     isResumingPomodoro,
     isStoppingPomodoro,
     applyLiveKitSync,
-    handleStart,
-    handlePause,
-    handleResume,
-    handleStop,
+    handleStart: (body: StartPomodoroRequest) => void submit(normalizeStartPomodoroRequest(body)),
+    handlePause: () => void submit("pause"),
+    handleResume: () => void submit("resume"),
+    handleStop: () => void submit("stop"),
   };
 }

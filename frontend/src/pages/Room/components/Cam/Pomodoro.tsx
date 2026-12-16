@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { phaseRemainingMs, type PomodoroSnapshot } from "@/utils/timerSync";
+import { displayRemainingMs, type PomodoroDisplay } from "@/utils/timerPreview";
 
 type PomodoroProps = {
   studyMinutes: number;
@@ -8,7 +8,7 @@ type PomodoroProps = {
   size?: number;
   strokeWidth?: number;
   className?: string;
-  timer?: PomodoroSnapshot;
+  timer?: PomodoroDisplay;
 };
 
 const Pomodoro = ({
@@ -28,7 +28,7 @@ const Pomodoro = ({
   const currentRepeat = timer?.currentRound ?? 1;
   const running = !!timer && timer.status !== "PAUSED";
   const isStudy = !timer || timer.phase === "FOCUS";
-  const remainingExact = timer ? phaseRemainingMs(timer) / 1000 : studySeconds;
+  const remainingExact = timer ? displayRemainingMs(timer) / 1000 : studySeconds;
   const remaining = Math.ceil(remainingExact);
 
   useEffect(() => {

@@ -1,12 +1,12 @@
 import Pomodoro from "@/pages/Room/components/Cam/Pomodoro";
-import type { PomodoroSnapshot } from "@/utils/timerSync";
+import type { PomodoroDisplay } from "@/utils/timerPreview";
 
 const DEFAULT_FOCUS_MINUTES = 45;
 const DEFAULT_BREAK_MINUTES = 15;
 const DEFAULT_TOTAL_ROUNDS = 1;
 
 type RoomPomodoroProps = {
-  pomodoroStatus: PomodoroSnapshot | undefined;
+  pomodoroStatus: PomodoroDisplay | undefined;
 };
 
 export default function RoomPomodoro({ pomodoroStatus }: RoomPomodoroProps) {

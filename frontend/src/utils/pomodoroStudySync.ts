@@ -3,7 +3,7 @@ import type { PomodoroStatusResponse } from "@/apis/domains/pomodoro/type";
 export type PomodoroStudyPhase = "focus" | "break" | "paused" | "idle";
 
 export function getPomodoroStudyPhase(
-  pomodoro: PomodoroStatusResponse | undefined,
+  pomodoro: Pick<PomodoroStatusResponse, "phase" | "status"> | undefined,
 ): PomodoroStudyPhase {
   if (!pomodoro) return "idle";
 

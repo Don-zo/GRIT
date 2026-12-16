@@ -8,6 +8,7 @@ export function useStartPomodoro(groupCode: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    scope: { id: `pomodoro-${groupCode}` },
     mutationFn: (body: StartPomodoroRequest) =>
       pomodoroApi.start(groupCode!, normalizeStartPomodoroRequest(body)),
     onSuccess: (data) => {
