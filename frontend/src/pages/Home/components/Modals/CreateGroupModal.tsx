@@ -20,7 +20,6 @@ export default function CreateGroupModal({
   const [groupName, setGroupName] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [inviteCode, setInviteCode] = useState("");
-  const [_, setCopied] = useState(false);
 
   const { notify } = useToastContext();
   const queryClient = useQueryClient();
@@ -56,7 +55,11 @@ export default function CreateGroupModal({
     },
   });
 
+  const isCreated = Boolean(inviteCode);
+
   const handleCreateGroup = () => {
+    if (isCreated) return;
+
     if (!groupName.trim()) {
       alert("그룹 이름을 입력해주세요");
       return;
@@ -68,10 +71,9 @@ export default function CreateGroupModal({
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(inviteCode);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1200);
+      notify("그룹 코드가 복사되었습니다.", "success");
     } catch {
-      setCopied(false);
+      notify("그룹 코드 복사에 실패했습니다.", "error");
     }
   };
 
@@ -79,7 +81,6 @@ export default function CreateGroupModal({
     setGroupName("");
     setImageFile(null);
     setInviteCode("");
-    setCopied(false);
     onClose();
   };
 
@@ -111,8 +112,8 @@ export default function CreateGroupModal({
             <button
               type="button"
               onClick={handleCreateGroup}
-              disabled={isPending || !groupName.trim()}
-              className="mt-3 h-12 w-full rounded-lg bg-[#3E7358] text-base font-semibold text-[#EDFFF4] hover:bg-emerald-800 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isPending || isCreated || !groupName.trim()}
+              className="mt-3 h-12 w-full rounded-lg bg-[#3E7358] text-base font-semibold text-[#EDFFF4] enabled:hover:bg-emerald-800 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isPending ? "생성 중..." : "그룹 생성하기"}
             </button>
