@@ -137,7 +137,7 @@ export default function LeftSidebar({
           aria-label="친구 관리"
           className="grid h-12 w-12 place-items-center rounded-2xl bg-[#3E7358] border-none text-white hover:brightness-110 transition"
         >
-          <UserCog size={21} />
+          <UserCog size={21} className="translate-x-px" />
         </button>
 
         {!isFriendsLoading &&
