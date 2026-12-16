@@ -13,14 +13,10 @@ import { createPortal } from "react-dom";
 import { GripVertical, X } from "lucide-react";
 import type { Category } from "@/pages/Todo/components/types";
 import {
+  tagChipShapeClass,
   tagEmptyLabel,
-  tagPickerChipClearBtnClass,
-  tagPickerHintClass,
-  tagPickerListRowSelectedClass,
-  tagPickerRegisterInputClass,
-  tagPickerRowLabelInListClass,
-  tagPickerSelectedChipClass,
-  tagPickerTriggerPlaceholderClass,
+  tagPickerTones,
+  type TagPickerTone,
 } from "./tagStyles";
 
 const MAX_CATEGORY_NAME_LEN = 50;
@@ -48,11 +44,22 @@ function addOrSelectByLabel(
 const reorderShiftTransition =
   "transform 0.18s cubic-bezier(0.25, 0.46, 0.45, 1)";
 
+const tagPickerInputClass =
+  "w-full min-w-0 rounded-lg border-0 px-2.5 py-1.5 leading-snug outline-none text-bodySm";
+const tagPickerHintShapeClass = "px-2 pt-1.5 pb-1 text-[9px] font-medium";
+const tagPickerRowShapeClass =
+  "flex items-center gap-1.5 rounded-lg px-1.5 py-1 transition-colors";
+const tagPickerRowLabelShapeClass =
+  "min-w-0 max-w-full flex-1 whitespace-normal break-words px-1 py-px text-left text-caption";
+const tagPickerChipShapeClass = `${tagChipShapeClass} inline-flex max-w-full shrink-0 items-center`;
+const tagPickerChipClearShapeClass =
+  "inline-flex shrink-0 rounded-full p-0 outline-none transition focus-visible:ring-1";
+
 const tagRowDeleteIconClass =
   "h-3.5 w-3.5 shrink-0 transition-[stroke-width] duration-150 ease-out [stroke-width:1.5px] group-hover:[stroke-width:2.65px]";
 
 const tagRowGhostDeleteBtn =
-  "group inline-flex shrink-0 items-center justify-center p-0.5 text-white/45 outline-none transition-colors hover:text-white/90 focus-visible:ring-1 focus-visible:ring-white/35 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-30";
+  "group inline-flex shrink-0 items-center justify-center p-0.5 outline-none transition-colors focus-visible:ring-1 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-30";
 
 function siblingShiftPx(
   index: number,
@@ -111,6 +118,7 @@ type TagPickerProps = {
   onReorderCategories?: (orderedIds: string[]) => void;
   reorderDisabled?: boolean;
   onDuplicateTagRegister?: () => void;
+  tone?: TagPickerTone;
 };
 
 type DragSession = {
@@ -134,7 +142,9 @@ export default function TagPicker({
   onReorderCategories,
   reorderDisabled = false,
   onDuplicateTagRegister,
+  tone = "dark",
 }: TagPickerProps) {
+  const toneClass = tagPickerTones[tone];
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [panelPos, setPanelPos] = useState({ left: 0, top: 0, width: 220 });
@@ -453,9 +463,9 @@ export default function TagPicker({
         width: panelPos.width,
         zIndex: 80,
       }}
-      className="overflow-hidden rounded-md border border-white/5 bg-[#2A2F38] shadow-lg"
+      className={`overflow-hidden rounded-xl p-1.5 shadow-lg ${toneClass.panel}`}
     >
-      <div className="border-b border-white/8 px-3 py-1.5">
+      <div>
         <input
           ref={inputRef}
           type="text"
@@ -467,17 +477,19 @@ export default function TagPicker({
           placeholder={REGISTER_HINT}
           aria-label={REGISTER_HINT}
           maxLength={MAX_CATEGORY_NAME_LEN}
-          className={tagPickerRegisterInputClass}
+          className={`${tagPickerInputClass} ${toneClass.inputField}`}
         />
       </div>
-      <p className={tagPickerHintClass}>{PANEL_HINT}</p>
+      <p className={`${tagPickerHintShapeClass} ${toneClass.hint}`}>
+        {PANEL_HINT}
+      </p>
       {canReorder ? (
         <div
           ref={listScrollRef}
           className={`${listScrollClassName} ${listScrollOverflowClass}`}
         >
           {categories.length === 0 ? (
-            <p className="px-3 py-3 text-[11px] leading-snug text-white/40">
+            <p className={`px-3 py-3 text-[11px] leading-snug ${toneClass.emptyText}`}>
               {EMPTY_LIST_HINT}
             </p>
           ) : (
@@ -513,14 +525,14 @@ export default function TagPicker({
                     position: isDragging ? "relative" : undefined,
                     touchAction: isDragging ? "none" : undefined,
                   }}
-                  className={`flex items-center gap-1.5 px-1.5 py-0.5${
-                    active ? ` ${tagPickerListRowSelectedClass}` : ""
+                  className={`${tagPickerRowShapeClass} ${
+                    active ? toneClass.rowSelected : toneClass.rowHover
                   }`}
                 >
                   <button
                     type="button"
                     onPointerDown={(e) => onGripPointerDown(e, c.id)}
-                    className="flex items-center justify-center w-4 h-5 transition rounded select-none touch-none shrink-0 cursor-grab text-white/25 active:cursor-grabbing"
+                    className={`flex items-center justify-center w-4 h-5 transition rounded select-none touch-none shrink-0 cursor-grab active:cursor-grabbing ${toneClass.grip}`}
                     aria-label={`${c.label} 순서 변경`}
                     title="드래그하여 순서 변경"
                   >
@@ -529,7 +541,7 @@ export default function TagPicker({
                   <button
                     type="button"
                     onClick={() => toggleTag(c)}
-                    className={tagPickerRowLabelInListClass}
+                    className={`${tagPickerRowLabelShapeClass} ${toneClass.rowLabel}`}
                   >
                     {c.label}
                   </button>
@@ -547,7 +559,7 @@ export default function TagPicker({
                       onRemoveCategory(c.id);
                       if (categoryId === c.id) onCategoryIdChange("");
                     }}
-                    className={`${tagRowGhostDeleteBtn} ml-auto shrink-0`}
+                    className={`${tagRowGhostDeleteBtn} ${toneClass.deleteBtn} ml-auto shrink-0`}
                     aria-label={`${c.label} 삭제`}
                   >
                     <X className={tagRowDeleteIconClass} absoluteStrokeWidth />
@@ -564,7 +576,7 @@ export default function TagPicker({
           className={`${listScrollClassName} overflow-y-auto`}
         >
           {categories.length === 0 ? (
-            <p className="px-3 py-3 text-[11px] leading-snug text-white/40">
+            <p className={`px-3 py-3 text-[11px] leading-snug ${toneClass.emptyText}`}>
               {EMPTY_LIST_HINT}
             </p>
           ) : (
@@ -574,12 +586,12 @@ export default function TagPicker({
               return (
                 <li
                   key={c.id}
-                  className={`flex items-center gap-1.5 px-1.5 py-0.5${
-                    active ? ` ${tagPickerListRowSelectedClass}` : ""
+                  className={`${tagPickerRowShapeClass} ${
+                    active ? toneClass.rowSelected : toneClass.rowHover
                   }`}
                 >
                   <span
-                    className="flex items-center justify-center w-4 h-5 shrink-0 text-white/15"
+                    className={`flex items-center justify-center w-4 h-5 shrink-0 ${toneClass.gripStatic}`}
                     aria-hidden
                   >
                     <GripVertical className="w-3 h-3" strokeWidth={2} />
@@ -587,7 +599,7 @@ export default function TagPicker({
                   <button
                     type="button"
                     onClick={() => toggleTag(c)}
-                    className={tagPickerRowLabelInListClass}
+                    className={`${tagPickerRowLabelShapeClass} ${toneClass.rowLabel}`}
                   >
                     {c.label}
                   </button>
@@ -605,7 +617,7 @@ export default function TagPicker({
                       onRemoveCategory(c.id);
                       if (categoryId === c.id) onCategoryIdChange("");
                     }}
-                    className={`${tagRowGhostDeleteBtn} ml-auto shrink-0`}
+                    className={`${tagRowGhostDeleteBtn} ${toneClass.deleteBtn} ml-auto shrink-0`}
                     aria-label={`${c.label} 삭제`}
                   >
                     <X className={tagRowDeleteIconClass} absoluteStrokeWidth />
@@ -631,14 +643,14 @@ export default function TagPicker({
         aria-label={triggerSelected ? "태그" : tagEmptyLabel}
         onKeyDown={onTriggerKeyDown}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-w-0 max-w-full flex-1 flex-wrap items-center gap-1.5 rounded text-left outline-none transition hover:opacity-90 focus-visible:ring-1 focus-visible:ring-white/25"
+        className={`flex min-h-6 min-w-0 max-w-full flex-1 flex-nowrap items-center gap-1.5 rounded text-left outline-none transition hover:opacity-90 focus-visible:ring-1 ${toneClass.triggerFocus}`}
       >
         {triggerSelected ? (
-          <span className={tagPickerSelectedChipClass}>
+          <span className={`${tagPickerChipShapeClass} gap-0.5 ${toneClass.selectedChip}`}>
             <span className="min-w-0 truncate">{triggerSelected.label}</span>
             <button
               type="button"
-              className={tagPickerChipClearBtnClass}
+              className={`${tagPickerChipClearShapeClass} ${toneClass.chipClearBtn}`}
               aria-label="태그 해제"
               onClick={(e) => {
                 e.stopPropagation();
@@ -649,13 +661,11 @@ export default function TagPicker({
             </button>
           </span>
         ) : (
-          <>
-            <span className={tagPickerTriggerPlaceholderClass}>
-              {tagEmptyLabel}
-            </span>
-            <span className="min-h-6 min-w-2 flex-1" aria-hidden />
-          </>
+          <span className={`${tagPickerChipShapeClass} ring-1 ring-inset ${toneClass.triggerPlaceholder}`}>
+            {tagEmptyLabel}
+          </span>
         )}
+        <span className="min-w-0 flex-1" aria-hidden />
       </div>
       {panel ? createPortal(panel, document.body) : null}
     </>

@@ -3,6 +3,7 @@ import CircularProgress from "./CircularProgress";
 import CustomCheckbox from "@/components/Checkbox";
 import { ChevronsDown, ChevronsUp, Pencil, Plus } from "lucide-react";
 import type { TodoItem } from "@/types/todo";
+import { tagChipShapeClass } from "@/pages/Todo/components/Tag/tagStyles";
 
 interface TodoListProps {
   title: string;
@@ -164,7 +165,7 @@ export default function TodoList({
                 </div>
                 {item.badgeText && (
                   <span
-                    className={`flex h-[22px] shrink-0 items-center rounded-full px-2 text-caption ${
+                    className={`${tagChipShapeClass} flex max-w-[30%] shrink-0 items-center py-0.5 [overflow-wrap:anywhere] ${
                       item.badgeTone === "urgent"
                         ? "bg-tomato/15 font-semibold text-tomato"
                         : "bg-green-normal/15 text-green-dark"
