@@ -1,6 +1,7 @@
 package grit.domain.friend.controller;
 
 import grit.domain.auth.infrastructure.jwt.MemberPrincipal;
+import grit.domain.friend.dto.FriendResponseDto;
 import grit.domain.friend.service.FriendService;
 import grit.domain.member.dto.MemberResponseDto;
 import grit.domain.member.entity.Member;
@@ -61,14 +62,20 @@ public class FriendController {
         return ResponseEntity.ok(removedFriend);
     }
 
-    // 친구 목록 조회
+    @Operation(summary = "내 접속 상태 갱신", description = "접속 중 30초마다 호출합니다. 마지막 호출 후 90초간 온라인으로 유지됩니다.")
+    @PutMapping("/presence")
+    public ResponseEntity<Void> heartbeat(@AuthenticationPrincipal MemberPrincipal principal) {
+        friendService.heartbeat(principal.id());
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "친구 목록 조회", description = "특정 사용자의 친구 목록을 조회합니다.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "목록 조회 성공"),
             @ApiResponse(responseCode = "404", description = "존재하지 않는 사용자 ID", content = @Content)
     })
     @GetMapping
-    public ResponseEntity<List<MemberResponseDto>> findFriends(
+    public ResponseEntity<List<FriendResponseDto>> findFriends(
             @AuthenticationPrincipal MemberPrincipal memberPrincipal) {
 
         Member member = memberService.findMemberById(memberPrincipal.id());
