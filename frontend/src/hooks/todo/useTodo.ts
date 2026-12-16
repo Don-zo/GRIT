@@ -12,6 +12,7 @@ import type { Category } from "@/pages/Todo/components/types";
 import { buildUpdateTodoBody } from "./mappers";
 import { useTodoData } from "./useTodoData";
 import { useTodoMutations } from "./useTodoMutations";
+import { TODO_CATEGORY_NAME_MAX_LENGTH } from "@/constants/todo";
 
 export function useTodo(listParams: TodoListFetchParams) {
   const {
@@ -81,7 +82,7 @@ export function useTodo(listParams: TodoListFetchParams) {
 
   const handleCreateCategory = (name: string): { tempId: string } => {
     if (userId == null) return { tempId: "" };
-    const trimmed = name.trim().slice(0, 50);
+    const trimmed = name.trim().slice(0, TODO_CATEGORY_NAME_MAX_LENGTH);
     if (!trimmed) return { tempId: "" };
     const tempId = `opt-${crypto.randomUUID()}`;
     createCategoryMutation.mutate({ name: trimmed, tempId });

@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { GripVertical, X } from "lucide-react";
 import type { Category } from "@/pages/Todo/components/types";
+import { TODO_CATEGORY_NAME_MAX_LENGTH } from "@/constants/todo";
 import {
   tagChipShapeClass,
   tagEmptyLabel,
@@ -19,7 +20,6 @@ import {
   type TagPickerTone,
 } from "./tagStyles";
 
-const MAX_CATEGORY_NAME_LEN = 50;
 const REGISTER_HINT = "태그 등록";
 const EMPTY_LIST_HINT = "아직 태그가 없어요. 위에서 새로 만들 수 있어요.";
 const PANEL_HINT = "태그 선택 또는 생성";
@@ -384,7 +384,7 @@ export default function TagPicker({
   );
 
   const commitInput = () => {
-    const label = query.trim().slice(0, MAX_CATEGORY_NAME_LEN);
+    const label = query.trim().slice(0, TODO_CATEGORY_NAME_MAX_LENGTH);
     if (!label) return;
 
     const duplicate = categories.some(
@@ -471,12 +471,12 @@ export default function TagPicker({
           type="text"
           value={query}
           onChange={(e) =>
-            setQuery(e.target.value.slice(0, MAX_CATEGORY_NAME_LEN))
+            setQuery(e.target.value.slice(0, TODO_CATEGORY_NAME_MAX_LENGTH))
           }
           onKeyDown={onKeyDownInput}
           placeholder={REGISTER_HINT}
           aria-label={REGISTER_HINT}
-          maxLength={MAX_CATEGORY_NAME_LEN}
+          maxLength={TODO_CATEGORY_NAME_MAX_LENGTH}
           className={`${tagPickerInputClass} ${toneClass.inputField}`}
         />
       </div>
