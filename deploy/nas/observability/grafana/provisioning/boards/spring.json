@@ -1054,6 +1054,126 @@
       ],
       "title": "GRIT application logs",
       "type": "logs"
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "인원 집계 불일치",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfai7mvixryf4b"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "h": 5,
+        "w": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(grit_presence_mismatches_total{job=\"spring-app\",application=\"$app_name\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "stat",
+      "title": "인원 자동 복구",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfai7mvixryf4b"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 30,
+        "h": 5,
+        "w": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(grit_presence_repairs_total{job=\"spring-app\",application=\"$app_name\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "stat",
+      "title": "동기화 실패",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfai7mvixryf4b"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 30,
+        "h": 5,
+        "w": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(grit_presence_failures_total{job=\"spring-app\",application=\"$app_name\"}[$__range]))",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "stat",
+      "title": "마지막 전체 동기화 성공",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cfai7mvixryf4b"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 30,
+        "h": 5,
+        "w": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsLocal",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(grit_presence_last_success_seconds{job=\"spring-app\",application=\"$app_name\"} > 0) * 1000",
+          "instant": true,
+          "range": false
+        }
+      ]
     }
   ],
   "preload": false,

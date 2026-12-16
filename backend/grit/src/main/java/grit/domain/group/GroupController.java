@@ -153,7 +153,7 @@ public class GroupController {
         );
 
         return ResponseEntity.ok(groups.stream()
-                .map(group -> toResponseDto(group, liveParticipantCounts.getOrDefault(group.getCode(), 0)))
+                .map(group -> toResponseDto(group, liveParticipantCounts.get(group.getCode())))
                 .toList());
     }
 
@@ -204,7 +204,7 @@ public class GroupController {
         return toResponseDto(group, liveKitRoomStatusService.getParticipantCount(group.getCode()));
     }
 
-    private GroupInfoResponseDto toResponseDto(Group group, int liveParticipantCount) {
+    private GroupInfoResponseDto toResponseDto(Group group, Integer liveParticipantCount) {
         String imageUrl = null;
         if (group.getImageName() != null) {
             imageUrl = s3Service.resolveUrl(S3Directory.GROUP_IMAGES, group.getImageName().toString());
@@ -216,7 +216,7 @@ public class GroupController {
                 group.getMemberCount(),
                 group.getImageName(),
                 imageUrl,
-                liveParticipantCount > 0,
+                liveParticipantCount == null ? null : liveParticipantCount > 0,
                 liveParticipantCount
         );
     }
