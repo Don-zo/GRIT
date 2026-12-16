@@ -33,9 +33,30 @@ export function mergeStudyTimes(oldData: unknown, newData: unknown) {
   });
 }
 
-export function mergePomodoro(oldData: unknown, newData: unknown): PomodoroSnapshot {
-  const prev = oldData as PomodoroSnapshot | undefined;
+function validTime(value: unknown) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+
+export function hasValidPomodoroTimes(timer: PomodoroStatusResponse) {
+  if (!validTime(timer?.serverNow)) return false;
+  const { status, phase, focusEndsAt, breakEndsAt, pausedAt } = timer;
+  if ([focusEndsAt, breakEndsAt, pausedAt].some(
+    (value) => value != null && !validTime(value),
+  )) return false;
+  if (status === "IDLE" || status === "FINISHED") return true;
+  if (status === "PAUSED" && !validTime(pausedAt)) return false;
+  return phase === "FOCUS"
+    ? validTime(focusEndsAt)
+    : phase === "BREAK" && validTime(breakEndsAt);
+}
+
+export function mergePomodoro(oldData: unknown, newData: unknown) {
+  const cached = oldData as PomodoroSnapshot | undefined;
+  const prev = cached && hasValidPomodoroTimes(cached) &&
+    (cached.serverOriginMs == null || Number.isFinite(cached.serverOriginMs))
+    ? cached : undefined;
   const next = newData as PomodoroStatusResponse;
+  if (!hasValidPomodoroTimes(next)) return prev;
   const serverMs = Date.parse(next.serverNow);
   if (prev && serverMs < Date.parse(prev.serverNow)) return prev;
 
@@ -56,4 +77,10 @@ export function pomodoroNow(timer: PomodoroSnapshot) {
     return pausedMs + Math.floor((serverMs - pausedMs) / 1000) * 1000;
   }
   return timer.serverOriginMs == null ? serverMs : timer.serverOriginMs + performance.now();
+}
+
+// Reaching zero requests a refresh. Only the server can advance the phase.
+export function phaseRemainingMs(timer: PomodoroSnapshot) {
+  const endsAt = timer.phase === "FOCUS" ? timer.focusEndsAt : timer.breakEndsAt;
+  return endsAt ? Math.max(0, Date.parse(endsAt) - pomodoroNow(timer)) : 0;
 }

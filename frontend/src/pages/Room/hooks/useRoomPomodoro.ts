@@ -1,4 +1,4 @@
-import { pomodoroNow } from "@/utils/timerSync";
+import { hasValidPomodoroTimes, phaseRemainingMs } from "@/utils/timerSync";
 import { useCallback, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -61,39 +61,22 @@ export function useRoomPomodoro(groupCode: string | undefined) {
   useEffect(() => {
     if (!pomodoroStatus || !groupCode) return;
 
-    const { status, phase, focusEndsAt, breakEndsAt } =
-      pomodoroStatus;
-
-    const isCounting = status === "RUNNING" || status === "BREAK";
-    if (!isCounting) return;
-
-    const endsAt = phase === "FOCUS" ? focusEndsAt : breakEndsAt;
-    if (!endsAt) return;
-
-    const delayMs =
-      Math.max(0, Date.parse(endsAt) - pomodoroNow(pomodoroStatus)) +
-      PHASE_BOUNDARY_BUFFER_MS;
+    const { status } = pomodoroStatus;
+    if (status !== "RUNNING" && status !== "BREAK") return;
 
     const timer = setTimeout(() => {
-      if (phase === "FOCUS" && breakEndsAt && Date.parse(breakEndsAt) > pomodoroNow(pomodoroStatus)) {
-        queryClient.setQueryData(QUERY_KEYS.pomodoro.status(groupCode), {
-          ...pomodoroStatus,
-          status: "BREAK",
-          phase: "BREAK",
-          serverNow: endsAt,
-        });
-      }
       void refetchPomodoroStatus();
-    }, delayMs);
+    }, phaseRemainingMs(pomodoroStatus) + PHASE_BOUNDARY_BUFFER_MS);
 
     return () => clearTimeout(timer);
-  }, [groupCode, pomodoroStatus, queryClient, refetchPomodoroStatus]);
+  }, [groupCode, pomodoroStatus, refetchPomodoroStatus]);
 
   const applyLiveKitSync = useCallback(
     (data: unknown): boolean => {
       if (!isLiveKitPomodoroSyncMessage(data) || !groupCode) return false;
 
       const next = toPomodoroStatusResponse(data.timer);
+      if (!hasValidPomodoroTimes(next)) return false;
 
       queryClient.setQueryData(QUERY_KEYS.pomodoro.status(groupCode), next);
       return true;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { pomodoroNow, type PomodoroSnapshot } from "@/utils/timerSync";
+import { phaseRemainingMs, type PomodoroSnapshot } from "@/utils/timerSync";
 
 type PomodoroProps = {
   studyMinutes: number;
@@ -26,15 +26,9 @@ const Pomodoro = ({
   const breakSeconds = Math.max(breakMinutes, 0) * 60;
   const totalRepeats = Math.max(repeat, 1);
   const currentRepeat = timer?.currentRound ?? 1;
-  const now = timer ? pomodoroNow(timer) : 0;
   const running = !!timer && timer.status !== "PAUSED";
-  const focusExpired = running && timer.focusEndsAt && timer.breakEndsAt &&
-    Date.parse(timer.focusEndsAt) <= now;
-  const isStudy = !timer || (timer.phase === "FOCUS" && !focusExpired);
-  const endsAt = isStudy ? timer?.focusEndsAt : timer?.breakEndsAt;
-  const remainingExact = !timer
-    ? studySeconds
-    : endsAt ? Math.max(0, Date.parse(endsAt) - now) / 1000 : 0;
+  const isStudy = !timer || timer.phase === "FOCUS";
+  const remainingExact = timer ? phaseRemainingMs(timer) / 1000 : studySeconds;
   const remaining = Math.ceil(remainingExact);
 
   useEffect(() => {
