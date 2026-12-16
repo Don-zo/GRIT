@@ -1,108 +1,41 @@
-"use client";
-
-import React, { useEffect, useRef, useState } from "react";
-import type { PomodoroPhase, PomodoroStatus } from "@/apis/domains/pomodoro/type";
+import { useEffect, useState } from "react";
+import { phaseRemainingMs, type PomodoroSnapshot } from "@/utils/timerSync";
 
 type PomodoroProps = {
   studyMinutes: number;
   breakMinutes: number;
-  repeat?: number;
-  autoStart?: boolean;
+  repeat: number;
   size?: number;
   strokeWidth?: number;
   className?: string;
-  onFinish?: () => void;
-  serverNow?: string;
-  status?: PomodoroStatus;
-  phase?: PomodoroPhase;
-  focusEndsAt?: string | null;
-  breakEndsAt?: string | null;
-  pausedAt?: string | null;
-  currentRound?: number;
+  timer?: PomodoroSnapshot;
 };
 
-const Pomodoro: React.FC<PomodoroProps> = ({
+const Pomodoro = ({
   studyMinutes,
   breakMinutes,
-  repeat = 1,
-  autoStart = true,
+  repeat,
   size = 200,
   strokeWidth,
   className = "",
-  onFinish,
-  serverNow,
-  status,
-  phase,
-  focusEndsAt,
-  breakEndsAt,
-  pausedAt,
-  currentRound,
-}) => {
+  timer,
+}: PomodoroProps) => {
+  const [, forceTick] = useState(0);
   const calculatedStrokeWidth = strokeWidth ?? size * 0.15;
   const studySeconds = Math.max(studyMinutes, 0) * 60;
   const breakSeconds = Math.max(breakMinutes, 0) * 60;
-  const cycleTotalSeconds = studySeconds + breakSeconds;
   const totalRepeats = Math.max(repeat, 1);
-  const isServerMode = serverNow != null;
+  const currentRepeat = timer?.currentRound ?? 1;
+  const running = !!timer && timer.status !== "PAUSED";
+  const isStudy = !timer || timer.phase === "FOCUS";
+  const remainingExact = timer ? phaseRemainingMs(timer) / 1000 : studySeconds;
+  const remaining = Math.ceil(remainingExact);
 
-  const [secondsInCycle, setSecondsInCycle] = useState(0);
-  const clockOffsetRef = useRef(0);
-  const prevServerNowRef = useRef<string | undefined>(undefined);
-  const [, forceTick] = useState(0);
-  const [currentRepeat, setCurrentRepeat] = useState(currentRound ?? 1);
-  const [running, setRunning] = useState(autoStart);
-
-  if (isServerMode && serverNow && serverNow !== prevServerNowRef.current) {
-    prevServerNowRef.current = serverNow;
-    clockOffsetRef.current = Date.parse(serverNow) - Date.now();
-  }
-
-  const isPausedServer = isServerMode && status === "PAUSED";
-
-  const focusRemainingMs =
-    isServerMode && !isPausedServer && focusEndsAt
-      ? Date.parse(focusEndsAt) - (Date.now() + clockOffsetRef.current)
-      : null;
-
-  const effectivePhase =
-    phase === "FOCUS" &&
-    focusRemainingMs != null &&
-    focusRemainingMs <= 0 &&
-    breakEndsAt
-      ? "BREAK"
-      : phase;
-
-  const phaseEndsAt = effectivePhase === "FOCUS" ? focusEndsAt : breakEndsAt;
-
-  const serverRemainingMs = !isServerMode
-    ? 0
-    : isPausedServer && phaseEndsAt && serverNow
-      ? Math.max(0, Date.parse(phaseEndsAt) - Date.parse(serverNow))
-      : phaseEndsAt
-        ? Math.max(
-            0,
-            Date.parse(phaseEndsAt) - (Date.now() + clockOffsetRef.current),
-          )
-        : 0;
-  const serverRemainingSeconds =
-    serverRemainingMs > 0 ? Math.ceil(serverRemainingMs / 1000) : 0;
-
-  const isStudy = isServerMode
-    ? effectivePhase === "FOCUS"
-    : secondsInCycle < studySeconds;
-
-  const phaseTotal = isStudy ? studySeconds : breakSeconds;
-  const phaseElapsed = isServerMode
-    ? Math.max(phaseTotal - serverRemainingSeconds, 0)
-    : isStudy
-      ? secondsInCycle
-      : Math.min(secondsInCycle - studySeconds, breakSeconds);
-  const remaining = isServerMode
-    ? serverRemainingSeconds
-    : Math.max(phaseTotal - phaseElapsed, 0);
-  const remainingExact = isServerMode
-    ? serverRemainingMs / 1000
-    : Math.max(phaseTotal - phaseElapsed, 0);
+  useEffect(() => {
+    if (!running) return;
+    const interval = window.setInterval(() => forceTick((t) => t + 1), 100);
+    return () => window.clearInterval(interval);
+  }, [running]);
 
   const radius = (size - calculatedStrokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -121,64 +54,6 @@ const Pomodoro: React.FC<PomodoroProps> = ({
     const ss = s % 60;
     return `${String(m).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
   };
-
-  useEffect(() => {
-    if (!isServerMode) return;
-    setCurrentRepeat(currentRound ?? 1);
-    setRunning(autoStart);
-    forceTick((t) => t + 1);
-  }, [autoStart, currentRound, isServerMode, phaseEndsAt, serverNow]);
-
-  useEffect(() => {
-    if (isServerMode || !running || cycleTotalSeconds <= 0) return;
-
-    const timer = setInterval(() => {
-      setSecondsInCycle((prev) => {
-        const next = prev + 1;
-
-        if (next >= cycleTotalSeconds) {
-          if (currentRepeat < totalRepeats) {
-            setCurrentRepeat((r) => r + 1);
-            return 0;
-          }
-
-          clearInterval(timer);
-          setRunning(false);
-          onFinish?.();
-          return cycleTotalSeconds;
-        }
-
-        return next;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [
-    running,
-    cycleTotalSeconds,
-    totalRepeats,
-    currentRepeat,
-    onFinish,
-    isServerMode,
-  ]);
-
-  useEffect(() => {
-    if (!isServerMode || !running) return;
-
-    let frameId = requestAnimationFrame(function tick() {
-      forceTick((t) => t + 1);
-      frameId = requestAnimationFrame(tick);
-    });
-
-    return () => cancelAnimationFrame(frameId);
-  }, [isServerMode, running]);
-
-  useEffect(() => {
-    if (isServerMode) return;
-    setSecondsInCycle(0);
-    setCurrentRepeat(1);
-    setRunning(autoStart);
-  }, [studyMinutes, breakMinutes, repeat, autoStart, isServerMode]);
 
   return (
     <div

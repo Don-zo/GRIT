@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { groupStudyTimeApi } from "@/apis/domains/studyTime/api";
-import type { GroupMemberStudyTimeResponse } from "@/apis/domains/studyTime/type";
+import { mergeStudyTimes, type StudySnapshot } from "@/utils/timerSync";
 import { isLiveKitStudyTimeSyncMessage } from "@/apis/domains/livekit/studyTimeSync";
 import type { PomodoroStatusResponse } from "@/apis/domains/pomodoro/type";
 import { QUERY_KEYS } from "@/apis/constants/queryKeys";
@@ -35,26 +35,6 @@ function writeKeepRunningIntent(keepRunning: boolean) {
   }
 }
 
-function buildOptimisticMember(
-  prev: GroupMemberStudyTimeResponse | undefined,
-  memberId: number,
-  nickname: string,
-  displayedSeconds: number,
-  running: boolean,
-): GroupMemberStudyTimeResponse {
-  const nowIso = new Date().toISOString();
-  return {
-    memberId,
-    nickname,
-    weekStartDate: prev?.weekStartDate ?? nowIso.slice(0, 10),
-    weeklyStudyTimeGoalSeconds: prev?.weeklyStudyTimeGoalSeconds ?? null,
-    currentWeekStudyTimeSeconds: displayedSeconds,
-    running,
-    serverNow: nowIso,
-    lastStartedAt: running ? nowIso : null,
-  };
-}
-
 function isPomodoroBlockingPhase(phase: PomodoroStudyPhase): boolean {
   return phase === "break" || phase === "paused";
 }
@@ -72,8 +52,6 @@ export function useRoomStudyTime({
   const { data: currentMember } = useMember();
   const queryKey = QUERY_KEYS.groupStudyTime.list(groupCode ?? "");
 
-  const fetchedAtByMemberIdRef = useRef(new Map<number, number>());
-
   const {
     data: members = [],
     isLoading,
@@ -81,19 +59,13 @@ export function useRoomStudyTime({
     refetch,
   } = useQuery({
     queryKey,
-    queryFn: async () => {
-      const data = await groupStudyTimeApi.getAll(groupCode!);
-      const fetchedAt = Date.now();
-      data.forEach((member) => {
-        fetchedAtByMemberIdRef.current.set(member.memberId, fetchedAt);
-      });
-      return data;
-    },
+    queryFn: (): Promise<StudySnapshot[]> => groupStudyTimeApi.getAll(groupCode!),
+    structuralSharing: mergeStudyTimes,
     enabled: !!groupCode,
   });
 
   const membersByMemberId = useMemo(() => {
-    const map = new Map<number, GroupMemberStudyTimeResponse>();
+    const map = new Map<number, StudySnapshot>();
     members.forEach((member) => map.set(member.memberId, member));
     return map;
   }, [members]);
@@ -101,9 +73,9 @@ export function useRoomStudyTime({
   const myMemberId = currentMember?.id;
   const myState = myMemberId != null ? membersByMemberId.get(myMemberId) : undefined;
 
-  const getMyState = useCallback((): GroupMemberStudyTimeResponse | undefined => {
+  const getMyState = useCallback((): StudySnapshot | undefined => {
     if (myMemberId == null) return undefined;
-    const list = queryClient.getQueryData<GroupMemberStudyTimeResponse[]>(queryKey);
+    const list = queryClient.getQueryData<StudySnapshot[]>(queryKey);
     return list?.find((member) => member.memberId === myMemberId);
   }, [myMemberId, queryClient, queryKey]);
 
@@ -113,8 +85,8 @@ export function useRoomStudyTime({
       if (!member) return 0;
       return getDisplayedStudySeconds(
         member,
-        Date.now(),
-        fetchedAtByMemberIdRef.current.get(memberId),
+        performance.now(),
+        member.receivedAt,
       );
     },
     [membersByMemberId],
@@ -142,11 +114,10 @@ export function useRoomStudyTime({
   }, [members]);
 
   const upsertMember = useCallback(
-    (member: GroupMemberStudyTimeResponse, fetchedAt = Date.now()) => {
-      fetchedAtByMemberIdRef.current.set(member.memberId, fetchedAt);
+    (member: StudySnapshot) => {
       queryClient.setQueryData(
         queryKey,
-        (prev: GroupMemberStudyTimeResponse[] | undefined) => {
+        (prev: StudySnapshot[] | undefined) => {
           if (!prev) return [member];
           const idx = prev.findIndex((m) => m.memberId === member.memberId);
           if (idx === -1) return [...prev, member];
@@ -168,16 +139,16 @@ export function useRoomStudyTime({
 
   const [isSyncing, setIsSyncing] = useState(false);
   const desiredRunningRef = useRef<boolean | null>(null);
-  const inflightRef = useRef(false);
+  const inflightRef = useRef<boolean | null>(null);
 
   const flushDesired = useCallback(async () => {
-    if (inflightRef.current) return;
-    inflightRef.current = true;
+    if (inflightRef.current !== null) return;
     setIsSyncing(true);
 
     try {
       while (desiredRunningRef.current !== null) {
         const desired = desiredRunningRef.current;
+        inflightRef.current = desired;
         desiredRunningRef.current = null;
 
         try {
@@ -185,57 +156,37 @@ export function useRoomStudyTime({
             ? await resumeStudyTimeAsync()
             : await pauseStudyTimeAsync();
 
-          const latestDesired = desiredRunningRef.current;
-          if (latestDesired !== null && latestDesired !== data.running) {
-            const current = getMyState();
-            upsertMember(
-              buildOptimisticMember(
-                current,
-                data.memberId,
-                data.nickname,
-                getDisplayedSecondsFor(data.memberId),
-                latestDesired,
-              ),
-            );
-          } else {
-            upsertMember(data);
-          }
+          upsertMember(data);
         } catch {
+          if (desiredRunningRef.current === null) writeKeepRunningIntent(false);
           await refetch();
-          desiredRunningRef.current = null;
-          break;
+          if (desiredRunningRef.current === null) break;
         }
       }
     } finally {
-      inflightRef.current = false;
+      inflightRef.current = null;
       setIsSyncing(false);
 
       if (desiredRunningRef.current !== null) {
         void flushDesired();
       }
     }
-  }, [getDisplayedSecondsFor, getMyState, pauseStudyTimeAsync, refetch, resumeStudyTimeAsync, upsertMember]);
+  }, [pauseStudyTimeAsync, refetch, resumeStudyTimeAsync, upsertMember]);
+
+  // Keep click intent separate from server snapshots, including rapid toggles.
+  const requestedRunning = useCallback(
+    () => desiredRunningRef.current ?? inflightRef.current ?? getMyState()?.running,
+    [getMyState],
+  );
 
   const setDesiredRunning = useCallback(
     (running: boolean) => {
-      const current = getMyState();
-      if (current?.running === running || myMemberId == null) return;
-
+      if (requestedRunning() === running || myMemberId == null) return;
       writeKeepRunningIntent(running);
       desiredRunningRef.current = running;
-      upsertMember(
-        buildOptimisticMember(
-          current,
-          myMemberId,
-          currentMember?.nickname ?? current?.nickname ?? "",
-          getDisplayedSecondsFor(myMemberId),
-          running,
-        ),
-      );
-
       void flushDesired();
     },
-    [currentMember?.nickname, flushDesired, getDisplayedSecondsFor, getMyState, myMemberId, upsertMember],
+    [flushDesired, requestedRunning, myMemberId],
   );
 
   const syncResume = useCallback(() => {
@@ -247,13 +198,12 @@ export function useRoomStudyTime({
   }, [setDesiredRunning]);
 
   const handleToggle = useCallback(() => {
-    const current = getMyState();
-    setDesiredRunning(!current?.running);
-  }, [getMyState, setDesiredRunning]);
+    setDesiredRunning(!requestedRunning());
+  }, [requestedRunning, setDesiredRunning]);
 
   /** 재생 의도인데 서버/캐시가 멈춤이면 다시 재생 (탭 복귀·refetch 대응) */
   const restoreKeepRunningIfNeeded = useCallback(() => {
-    if (!readKeepRunningIntent()) return;
+    if (inflightRef.current !== null || !readKeepRunningIntent()) return;
 
     const phase = pomodoroStatus ? getPomodoroStudyPhase(pomodoroStatus) : "idle";
     if (isPomodoroBlockingPhase(phase)) return;
@@ -265,7 +215,7 @@ export function useRoomStudyTime({
   }, [getMyState, pomodoroStatus, syncResume]);
 
   useEffect(() => {
-    if (!myState) return;
+    if (!myState || isSyncing) return;
 
     if (myState.running) {
       writeKeepRunningIntent(true);
@@ -273,7 +223,7 @@ export function useRoomStudyTime({
     }
 
     restoreKeepRunningIfNeeded();
-  }, [myState, restoreKeepRunningIfNeeded]);
+  }, [myState, isSyncing, restoreKeepRunningIfNeeded]);
 
   useEffect(() => {
     const handleVisible = () => {
@@ -281,7 +231,6 @@ export function useRoomStudyTime({
 
       // 탭 복귀 시 최신 서버 상태 확인 + 재생 의도 복구
       void refetch();
-      restoreKeepRunningIfNeeded();
     };
 
     document.addEventListener("visibilitychange", handleVisible);
@@ -290,7 +239,7 @@ export function useRoomStudyTime({
       document.removeEventListener("visibilitychange", handleVisible);
       window.removeEventListener("focus", handleVisible);
     };
-  }, [refetch, restoreKeepRunningIfNeeded]);
+  }, [refetch]);
 
   const prevPomodoroPhaseRef = useRef<PomodoroStudyPhase | null>(null);
   const didBindPomodoroPhaseRef = useRef(false);
