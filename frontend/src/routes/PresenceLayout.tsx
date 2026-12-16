@@ -8,35 +8,41 @@ const HEARTBEAT_INTERVAL = 30_000;
 
 async function sendHeartbeat() {
   const token = getAccessToken();
-  if (!token) return;
+  if (!token) return null;
 
   // 다른 탭에서 최근 갱신했다면 생략한다. 실패 시에는 다음 탭이 재시도할 수 있다.
   const now = Date.now();
-  const elapsed = now - Number(localStorage.getItem(LAST_PRESENCE));
-  if (elapsed >= 0 && elapsed < HEARTBEAT_INTERVAL - 1_000) return;
+  const [timestamp, status] = (localStorage.getItem(LAST_PRESENCE) ?? "").split(":");
+  const elapsed = now - Number(timestamp);
+  if (elapsed >= 0 && elapsed < HEARTBEAT_INTERVAL - 1_000 &&
+      (status === "ONLINE" || status === "STUDYING")) {
+    return status;
+  }
 
-  await friendApi.heartbeat();
-  if (getAccessToken() === token) localStorage.setItem(LAST_PRESENCE, String(now));
+  const activity = await friendApi.heartbeat();
+  if (activity && getAccessToken() === token) {
+    localStorage.setItem(LAST_PRESENCE, `${now}:${activity}`);
+  }
+  return activity;
 }
 
 async function heartbeat() {
   if (navigator.locks) {
-    await navigator.locks.request("grit.presence", sendHeartbeat);
-  } else {
-    await sendHeartbeat();
+    return navigator.locks.request("grit.presence", sendHeartbeat);
   }
-  return null;
+  return sendHeartbeat();
 }
 
 export default function PresenceLayout() {
-  useQuery({
+  const { data, isError } = useQuery({
     queryKey: QUERY_KEYS.friend.presence,
     queryFn: heartbeat,
     refetchInterval: HEARTBEAT_INTERVAL,
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: "always",
     retry: false,
+    gcTime: 0,
   });
 
-  return <Outlet />;
+  return <Outlet context={isError ? null : data} />;
 }
