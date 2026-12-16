@@ -1,1 +1,2 @@
 export const TODO_CONTENT_MAX_LENGTH = 30;
+export const TODO_CATEGORY_NAME_MAX_LENGTH = 10;

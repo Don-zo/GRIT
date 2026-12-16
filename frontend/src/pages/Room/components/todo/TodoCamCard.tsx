@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import TodoList from "./TodoList";
-import RoomCategorySelect from "./RoomCategorySelect";
+import TagPicker from "@/pages/Todo/components/Tag/TagPicker";
 import { groupApi } from "@/apis/domains/group/api";
 import type {
   GroupMember,
@@ -46,6 +46,8 @@ import {
   formatStudySecondsAsClock,
   getStudyTimeProgressPercent,
 } from "@/utils/studyTime";
+
+const noopSetCategories = () => {};
 
 /** 멤버 탭 닉네임이 펼쳐지는 시간(ms) — duration-300과 맞춘다 */
 const TAB_EXPAND_MS = 300;
@@ -192,7 +194,41 @@ export default function TodoCamCard({
     enabled: !!groupCode && selectedMemberId != null,
   });
 
-  const { categories } = useTodoCategories();
+  const {
+    categories,
+    createCategory,
+    removeCategory,
+    reorderCategories,
+    reorderDisabled: categoryReorderDisabled,
+    categoryRemap,
+    consumeCategoryRemap,
+    categoryCreateFailedTempId,
+    consumeCategoryCreateFailed,
+  } = useTodoCategories({
+    notify,
+    onCategoryDeleted: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["groups", "memberTodos"],
+      }),
+  });
+
+  useEffect(() => {
+    if (!categoryRemap) return;
+    const remap = (prev: string) =>
+      prev === categoryRemap.tempId ? categoryRemap.realId : prev;
+    setNewCategoryId(remap);
+    setEditCategoryId(remap);
+    consumeCategoryRemap();
+  }, [categoryRemap, consumeCategoryRemap]);
+
+  useEffect(() => {
+    if (!categoryCreateFailedTempId) return;
+    const clear = (prev: string) =>
+      prev === categoryCreateFailedTempId ? "" : prev;
+    setNewCategoryId(clear);
+    setEditCategoryId(clear);
+    consumeCategoryCreateFailed();
+  }, [categoryCreateFailedTempId, consumeCategoryCreateFailed]);
 
   const categorySortOrderByCategoryId = useMemo(() => {
     const map = new Map<number, number | null>();
@@ -670,7 +706,7 @@ export default function TodoCamCard({
   return (
     <div className="flex flex-col items-end w-full h-full">
       <div
-        className={`flex flex-col items-start ${isPanel ? "mr-0 mt-0" : "mr-20 mt-30"}`}
+        className={`flex flex-col items-start ${isPanel ? "mr-0 mt-0 h-full min-h-0" : "mr-20 mt-30"}`}
       >
         {/* 선택된 탭은 닉네임을 항상, 나머지는 아이콘만 있다가 마우스를 올리면 펼쳐지며 닉네임이 보인다.
             탭은 아래로 16px 더 길게 그려 패널 뒤로 들어가게 해서(-mb-4, 패널 z-10),
@@ -746,15 +782,15 @@ export default function TodoCamCard({
         </div>
 
         <div
-          className="
+          className={`
             bg-gray-light w-96 round-except-tl
             shadow-[0_4px_14px_rgba(0,0,0,0.15)]
             [clip-path:inset(0_-24px_-24px_-24px)]
-            h-[600px]
+            ${isPanel ? "flex-1 min-h-0 max-h-[600px]" : "h-[600px]"}
             p-4
             flex flex-col
             relative z-10
-          "
+          `}
         >
           <div className="flex justify-end mb-3 select-none">
             <ToggleBtn
@@ -773,7 +809,7 @@ export default function TodoCamCard({
             />
           )}
 
-          <div className="flex-1 pb-8 space-y-4 overflow-y-auto ">
+          <div className="flex-1 min-h-0 pb-8 space-y-4 overflow-y-auto overscroll-contain">
             {isPending && (
               <p className="py-8 text-center text-caption text-gray-semidark">
                 투두를 불러오는 중이에요...
@@ -802,10 +838,20 @@ export default function TodoCamCard({
                           handleSubmitAdd(fixedDueDate, newCategoryId)
                         }
                       >
-                        <RoomCategorySelect
+                        <TagPicker
+                          tone="light"
                           categories={categories}
                           categoryId={newCategoryId}
                           onCategoryIdChange={setNewCategoryId}
+                          setCategories={noopSetCategories}
+                          canDeleteCategory={categories.length > 0}
+                          onRemoveCategory={removeCategory}
+                          onCreateCategory={createCategory}
+                          onReorderCategories={reorderCategories}
+                          reorderDisabled={categoryReorderDisabled}
+                          onDuplicateTagRegister={() =>
+                            notify("이미 등록된 태그예요.", "error")
+                          }
                         />
                       </TodoFormRow>
                     );
@@ -851,10 +897,20 @@ export default function TodoCamCard({
                       onSubmit={handleSubmitEdit}
                       onDelete={() => handleDeleteItem(editingTodoId)}
                     >
-                      <RoomCategorySelect
+                      <TagPicker
+                        tone="light"
                         categories={categories}
                         categoryId={editCategoryId}
                         onCategoryIdChange={setEditCategoryId}
+                        setCategories={noopSetCategories}
+                        canDeleteCategory={categories.length > 0}
+                        onRemoveCategory={removeCategory}
+                        onCreateCategory={createCategory}
+                        onReorderCategories={reorderCategories}
+                        reorderDisabled={categoryReorderDisabled}
+                        onDuplicateTagRegister={() =>
+                          notify("이미 등록된 태그예요.", "error")
+                        }
                       />
                     </TodoFormRow>
                   );
@@ -931,7 +987,7 @@ function TodoFormRow({
           autoFocus
           className="flex-1 min-w-0 bg-transparent text-bodySm text-green-darkest outline-none placeholder:text-gray-semidark"
         />
-        <div className="shrink-0">{children}</div>
+        <div className="min-w-0 max-w-[40%] shrink-0">{children}</div>
       </div>
       <div className="flex items-center gap-2">
         {onDelete && (
