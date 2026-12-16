@@ -23,7 +23,7 @@ public class TodoCategory {
     @JoinColumn(name = "owner_id", nullable = false)
     private Member owner;
 
-    @Column(nullable = false, length = 50)
+    @Column(nullable = false, length = 10)
     private String name;
 
     /** 소유자 기준 표시 순서 (0부터). 작을수록 앞에 표시. */
