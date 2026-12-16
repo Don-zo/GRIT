@@ -10,7 +10,7 @@ import lombok.Setter;
 @Setter
 public class CreateTodoCategoryRequestDto {
     @NotBlank
-    @Size(max = 50)
+    @Size(max = 10)
     @Schema(description = "카테고리 이름", example = "학교 과제")
     private String name;
 }
