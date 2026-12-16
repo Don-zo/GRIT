@@ -71,6 +71,10 @@ export default function GroupSection() {
   } = useQuery({
     queryKey: QUERY_KEYS.groups.my,
     queryFn: groupApi.getMyGroupList,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: "always",
+    refetchOnMount: "always",
   });
 
   const totalPages = Math.max(1, Math.ceil(groups.length / GROUPS_PER_PAGE));
