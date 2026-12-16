@@ -4,10 +4,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import livekit.LivekitWebhook.WebhookEvent;
 import lombok.RequiredArgsConstructor;
@@ -169,6 +171,25 @@ public class LiveKitRoomStatusService {
         }
 
         return participantCounts;
+    }
+
+    public Set<String> getActiveParticipants(List<String> identities) {
+        if (identities.isEmpty()) {
+            return Set.of();
+        }
+        List<Object> counts = redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+            for (String identity : identities) {
+                connection.setCommands().sCard(participantRoomsKey(identity).getBytes(StandardCharsets.UTF_8));
+            }
+            return null;
+        });
+        Set<String> active = new HashSet<>();
+        for (int i = 0; i < identities.size(); i++) {
+            if (counts.get(i) instanceof Number count && count.longValue() > 0) {
+                active.add(identities.get(i));
+            }
+        }
+        return active;
     }
 
     public boolean isParticipatingInOtherRoom(
