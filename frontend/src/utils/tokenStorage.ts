@@ -1,3 +1,5 @@
+export const LAST_PRESENCE = "grit.lastPresence";
+
 const STORAGE_KEYS = {
   ACCESS_TOKEN: "grit.accessToken",
 } as const;
@@ -14,9 +16,11 @@ export function getAccessToken() {
 }
 
 export function setAccessToken(accessToken: string) {
+  getStorage()?.removeItem(LAST_PRESENCE);
   getStorage()?.setItem(STORAGE_KEYS.ACCESS_TOKEN, accessToken);
 }
 
 export function removeAccessToken() {
+  getStorage()?.removeItem(LAST_PRESENCE);
   getStorage()?.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
 }

@@ -37,17 +37,23 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-let isRefreshingToken = false;
-let pendingRequest: ((token: string) => void)[] = [];
+let pendingRefresh: Promise<void> | undefined;
 
-const runPendingRequests = (newAccessToken: string) => {
-  pendingRequest.forEach((callback) => callback(newAccessToken));
-  pendingRequest = [];
-};
-
-const addPendingRequest = (callback: (token: string) => void) => {
-  pendingRequest.push(callback);
-};
+async function refreshSession(token: string | null) {
+  try {
+    const { data } = await refreshClient.post(ENDPOINTS.AUTH.REFRESH);
+    if (!data?.accessToken) throw new Error("refresh 응답에 accessToken이 없습니다.");
+    if (getAccessToken() !== token) throw new Error("인증 세션이 변경되었습니다.");
+    setAccessToken(data.accessToken);
+  } catch (error) {
+    // 일시적인 통신 장애에는 로그인 상태와 진행 중인 스터디룸을 유지한다.
+    if (axios.isAxiosError(error) && error.response?.status === 401 && getAccessToken() === token) {
+      removeAccessToken();
+      window.location.href = PATHS.SIGNUP;
+    }
+    throw error;
+  }
+}
 
 apiClient.interceptors.response.use(
   (response) => response,
@@ -58,44 +64,17 @@ apiClient.interceptors.response.use(
       !originalRequest._retry &&
       originalRequest.url !== ENDPOINTS.AUTH.REFRESH
     ) {
-      if (isRefreshingToken) {
-        return new Promise((resolve) => {
-          addPendingRequest((newAccessToken: string) => {
-            originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-            resolve(apiClient(originalRequest));
-          });
-        });
+      const token = getAccessToken();
+      if (originalRequest.headers.Authorization !== (token ? `Bearer ${token}` : undefined)) {
+        throw error;
       }
-
       originalRequest._retry = true;
-      isRefreshingToken = true;
-
-      try {
-        const refreshResponse = await refreshClient.post(
-          ENDPOINTS.AUTH.REFRESH,
-        );
-
-        const newAccessToken = refreshResponse.data?.accessToken;
-
-        if (!newAccessToken) {
-          throw new Error("refresh 응답에 accessToken이 없습니다.");
-        }
-        setAccessToken(newAccessToken);
-        runPendingRequests(newAccessToken);
-
-        originalRequest.headers = originalRequest.headers ?? {};
-
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-        return apiClient(originalRequest);
-      } catch (refreshError) {
-        console.error("토큰 재발급 실패:", refreshError);
-        removeAccessToken();
-        window.location.href = PATHS.SIGNUP;
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshingToken = false;
-      }
+      // 동시 요청에 재발급 성공과 실패를 모두 전달한다.
+      pendingRefresh ??= refreshSession(token).finally(() => {
+        pendingRefresh = undefined;
+      });
+      await pendingRefresh;
+      return apiClient(originalRequest);
     }
 
     console.error("API 에러:", error.response?.status, error.response?.data);
