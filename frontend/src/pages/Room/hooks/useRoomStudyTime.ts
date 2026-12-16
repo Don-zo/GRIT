@@ -1,4 +1,7 @@
-import { previewStudy, type PomodoroPreview } from "@/utils/timerPreview";
+import {
+  confirmedStudyChoice, confirmedStudyFloor, linkedStudyView, previewStudy, studyDisplaySeconds, toggleLinkedStudy,
+  type LinkedStudy, type PomodoroPreview, type StudyFloor,
+} from "@/utils/timerPreview";
 import { toast } from "sonner";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +16,6 @@ import {
   shouldStudyTimerRunForPhase,
   type PomodoroStudyPhase,
 } from "@/utils/pomodoroStudySync";
-import { getDisplayedStudySeconds } from "@/utils/studyTime";
 
 const STUDY_TIMER_KEEP_RUNNING_KEY = "grit:studyTimerKeepRunning";
 
@@ -85,18 +87,19 @@ export function useRoomStudyTime({
 
   const [pendingStudy, setPendingStudy] = useState<StudySnapshot>();
   const pendingRef = useRef<StudySnapshot | undefined>(undefined);
-  const [floor, setFloor] = useState<{ startedAt: string; week: string; seconds: number }>();
+  const [floor, setFloor] = useState<StudyFloor>();
   const localStudy = pendingStudy?.memberId === myMemberId ? pendingStudy : undefined;
 
   // Preview linked controls without persisting a study change until the phase is confirmed.
   const previewPhase = getPomodoroStudyPhase(pomodoroPreview);
   const linked = pomodoroPreview && previewPhase !== getPomodoroStudyPhase(pomodoroStatus)
     ? pomodoroPreview : undefined;
-  const displayedMember = linked && myState && !localStudy
-    ? previewStudy(myState, shouldStudyTimerRunForPhase(previewPhase), linked.clickedAt)
-    : localStudy ?? myState;
-
-  const linkedRef = useRef<StudySnapshot | undefined>(undefined);
+  const [manual, setManual] = useState<LinkedStudy>();
+  const baseMember = localStudy ?? myState;
+  const displayedMember = linked && baseMember
+    ? linkedStudyView(linked, baseMember, manual, floor)
+    : baseMember;
+  const linkedRef = useRef<LinkedStudy | undefined>(undefined);
 
   const getDisplayMember = useCallback(
     (id: number) => id === myMemberId ? displayedMember : membersByMemberId.get(id),
@@ -107,14 +110,9 @@ export function useRoomStudyTime({
     (memberId: number) => {
       const member = getDisplayMember(memberId);
       if (!member) return 0;
-      const seconds = getDisplayedStudySeconds(member, performance.now(), member.receivedAt);
-      if (member === myState && member.running && floor &&
-          member.lastStartedAt === floor.startedAt && member.weekStartDate === floor.week) {
-        return Math.max(seconds, floor.seconds);
-      }
-      return seconds;
+      return studyDisplaySeconds(member, performance.now(), memberId === myMemberId ? floor : undefined);
     },
-    [floor, getDisplayMember, myState],
+    [floor, getDisplayMember, myMemberId],
   );
 
   const getMemberStudyProgress = useCallback(
@@ -185,14 +183,8 @@ export function useRoomStudyTime({
           upsertMember(data);
           const preview = pendingRef.current;
           if (desiredRunningRef.current === null) {
-            setFloor(data.running && data.lastStartedAt && preview?.running &&
-              preview.weekStartDate === data.weekStartDate
-              ? {
-                  startedAt: data.lastStartedAt,
-                  week: data.weekStartDate,
-                  seconds: getDisplayedStudySeconds(preview, performance.now(), preview.receivedAt),
-                }
-              : undefined);
+            const now = performance.now();
+            setFloor((prev) => confirmedStudyFloor(data, preview, now, prev));
           }
         } catch {
           if (desiredRunningRef.current === null) {
@@ -224,13 +216,13 @@ export function useRoomStudyTime({
   );
 
   const setDesiredRunning = useCallback(
-    (running: boolean) => {
+    (running: boolean, linkedMember?: StudySnapshot) => {
       if (requestedRunning() === running || myMemberId == null) return;
       const member = getMyState();
       const clickedAt = performance.now();
       if (member) {
-        const prev = pendingRef.current ?? linkedRef.current;
-        const next = previewStudy(prev?.memberId === member.memberId ? prev : member, running, clickedAt);
+        const prev = linkedMember ?? pendingRef.current;
+        const next = previewStudy(prev?.memberId === member.memberId ? prev : member, running, clickedAt, floor);
         pendingRef.current = next;
         setPendingStudy(next);
       }
@@ -238,7 +230,7 @@ export function useRoomStudyTime({
       desiredRunningRef.current = running;
       void flushDesired();
     },
-    [flushDesired, getMyState, requestedRunning, myMemberId],
+    [floor, flushDesired, getMyState, requestedRunning, myMemberId],
   );
 
   const syncResume = useCallback(() => {
@@ -250,12 +242,19 @@ export function useRoomStudyTime({
   }, [setDesiredRunning]);
 
   const handleToggle = useCallback(() => {
+    if (linked && displayedMember) {
+      const now = performance.now();
+      setManual((prev) => toggleLinkedStudy(
+        linked, prev?.source === linked ? prev.member : displayedMember, now, floor,
+      ));
+      return;
+    }
     setDesiredRunning(!requestedRunning());
-  }, [requestedRunning, setDesiredRunning]);
+  }, [displayedMember, floor, linked, requestedRunning, setDesiredRunning]);
 
   /** 재생 의도인데 서버/캐시가 멈춤이면 다시 재생 (탭 복귀·refetch 대응) */
   const restoreKeepRunningIfNeeded = useCallback(() => {
-    if (inflightRef.current !== null || !readKeepRunningIntent()) return;
+    if (linked || inflightRef.current !== null || !readKeepRunningIntent()) return;
 
     const phase = pomodoroStatus ? getPomodoroStudyPhase(pomodoroStatus) : "idle";
     if (isPomodoroBlockingPhase(phase)) return;
@@ -264,7 +263,7 @@ export function useRoomStudyTime({
     if (!current || current.running) return;
 
     syncResume();
-  }, [getMyState, pomodoroStatus, syncResume]);
+  }, [getMyState, linked, pomodoroStatus, syncResume]);
 
   useEffect(() => {
     if (!myState || isSyncing) return;
@@ -294,7 +293,6 @@ export function useRoomStudyTime({
   }, [refetch]);
 
   const prevPomodoroPhaseRef = useRef<PomodoroStudyPhase | null>(null);
-  const didBindPomodoroPhaseRef = useRef(false);
 
   useLayoutEffect(() => {
     if (!pomodoroStatus) return;
@@ -302,27 +300,21 @@ export function useRoomStudyTime({
     const phase = getPomodoroStudyPhase(pomodoroStatus);
     const prevPhase = prevPomodoroPhaseRef.current;
 
-    if (!didBindPomodoroPhaseRef.current) {
-      didBindPomodoroPhaseRef.current = true;
-      prevPomodoroPhaseRef.current = phase;
-      return;
-    }
-
-    if (prevPhase === null || prevPhase === phase) return;
+    if (prevPhase === phase || myMemberId == null) return;
     prevPomodoroPhaseRef.current = phase;
+    const member = confirmedStudyChoice(linkedRef.current, phase, myMemberId);
+    if (prevPhase === null && !member) return;
 
-    if (shouldStudyTimerRunForPhase(phase)) {
-      syncResume();
-      return;
-    }
+    const running = member?.running ?? shouldStudyTimerRunForPhase(phase);
+    writeKeepRunningIntent(running);
+    setDesiredRunning(running, member);
+  }, [myMemberId, pomodoroStatus, setDesiredRunning]);
 
-    // break / paused / idle(정지) 전환만 타이머 pause
-    syncPause();
-  }, [pomodoroStatus, syncPause, syncResume]);
-
-  // The phase effect above transfers the linked preview into the real study request.
+  // Preserve the last visible choice through confirmation, discard it on rollback.
   useLayoutEffect(() => {
-    linkedRef.current = linked ? displayedMember : undefined;
+    linkedRef.current = linked && displayedMember
+      ? { source: linked, member: displayedMember }
+      : undefined;
   }, [linked, displayedMember]);
 
   const applyLiveKitSync = useCallback(

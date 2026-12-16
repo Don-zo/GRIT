@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  linkedStudyView, toggleLinkedStudy, confirmedStudyChoice, confirmedStudyFloor, studyDisplaySeconds,
   previewStudy, previewPomodoro, confirmedDisplay, displayRemainingMs,
 } from "../src/utils/timerPreview.ts";
 import { getDisplayedStudySeconds } from "../src/utils/studyTime.ts";
@@ -42,4 +43,59 @@ test("slow confirmation holds the countdown until catch-up without affecting a n
   const next = {...timer, focusEndsAt: new Date(3660000).toISOString()};
   assert.equal(confirmedDisplay(next, bound), next);
   assert.equal(displayRemainingMs(timer), 56900);
+});
+
+test("manual pause during Pomodoro start wins on confirmation and stays scoped to that action", () => {
+  const source = previewPomodoro(undefined, {focusMinutes: 45, totalRounds: 1}, 100);
+  const member = Object.freeze({memberId: 7, running: false, currentWeekStudyTimeSeconds: 120});
+  const shown = linkedStudyView(source, member);
+  assert.equal(shown.running, true);
+  const manual = toggleLinkedStudy(source, shown, 300);
+  assert.equal(linkedStudyView(source, member, manual).running, false);
+  assert.equal(confirmedStudyChoice(manual, "focus", 7).running, false);
+  assert.equal(confirmedStudyChoice(manual, "break", 7), undefined);
+  assert.equal(confirmedStudyChoice(manual, "focus", 8), undefined);
+  assert.equal(linkedStudyView({...source}, member, manual).running, true);
+  const again = toggleLinkedStudy(source, manual.member, 400);
+  assert.equal(confirmedStudyChoice(again, "focus", 7).running, true);
+});
+
+test("manual resume during a pending Pomodoro pause keeps the study clock running", () => {
+  const start = previewPomodoro(undefined, {focusMinutes: 45, totalRounds: 1}, 0);
+  const source = previewPomodoro(start, "pause", 2000);
+  const member = {memberId: 7, running: true, currentWeekStudyTimeSeconds: 120, receivedAt: 0};
+  const shown = linkedStudyView(source, member);
+  assert.equal(shown.running, false);
+  const manual = toggleLinkedStudy(source, shown, 2100);
+  assert.equal(confirmedStudyChoice(manual, "paused", 7).running, true);
+});
+
+test("direct and linked pauses freeze the visible 02:03 while the server still shows 02:00", () => {
+  const member = Object.freeze({
+    memberId: 7, running: true, currentWeekStudyTimeSeconds: 120, receivedAt: 3000,
+    lastStartedAt: "session", weekStartDate: "week",
+  });
+  const floor = {memberId: 7, startedAt: "session", week: "week", seconds: 123};
+  assert.equal(studyDisplaySeconds(member, 3200, floor), 123);
+  const paused = previewStudy(member, false, 3200, floor);
+  assert.equal(studyDisplaySeconds(paused, 9000, floor), 123);
+  const stop = {status: "IDLE", phase: null, clickedAt: 3200};
+  assert.equal(linkedStudyView(stop, member, undefined, floor).currentWeekStudyTimeSeconds, 123);
+  assert.equal(studyDisplaySeconds(member, 7200, floor), 124);
+  assert.equal(studyDisplaySeconds({...member, lastStartedAt: "other"}, 3200, floor), 120);
+  assert.equal(studyDisplaySeconds({...member, weekStartDate: "next"}, 3200, floor), 120);
+});
+
+test("a late pause keeps the visible total without adding the correction on resume", () => {
+  const saved = Object.freeze({
+    memberId: 7, running: false, currentWeekStudyTimeSeconds: 120,
+    lastStartedAt: null, weekStartDate: "week",
+  });
+  const paused = {...saved, currentWeekStudyTimeSeconds: 123};
+  const floor = confirmedStudyFloor(saved, paused, 4000);
+  assert.equal(studyDisplaySeconds(saved, 8000, floor), 123);
+  const resume = previewStudy(saved, true, 8000, floor);
+  assert.equal(studyDisplaySeconds(resume, 9000, floor), 123);
+  assert.equal(studyDisplaySeconds(resume, 12000, floor), 124);
+  assert.equal(saved.currentWeekStudyTimeSeconds, 120);
 });
