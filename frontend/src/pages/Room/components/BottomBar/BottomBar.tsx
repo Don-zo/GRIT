@@ -152,7 +152,7 @@ export default function BottomBar({
               <span className="sr-only">상태 설정</span>
             </>
           }
-          iconColor="text-green-semidark"
+          iconColor="text-green-normal"
           activeIconColor="text-white"
           bgColor="bg-gray-dark"
           activeBgColor="bg-green-semidark"
