@@ -69,7 +69,7 @@ const AchievementCard: React.FC = () => {
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Trophy className="h-6 w-6 text-green-normal" strokeWidth={2} />
-            <span className="text-bodyLg text-white">오늘의 to-do 달성도</span>
+            <span className="text-bodyLg text-white">오늘의 투두 달성도</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-bodyLg text-white">
