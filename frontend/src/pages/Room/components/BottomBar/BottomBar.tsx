@@ -1,6 +1,6 @@
 import CustomBtn from "@/pages/Room/components/CustomBtn";
 import { useRef, useState } from "react";
-import { Mic, MicOff, Video, VideoOff, Smile, UserRoundCheck, X } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, Smile, X } from "lucide-react";
 import StatusModal from "./StatusModal";
 import type { Reaction } from "@/apis/domains/livekit/type";
 import { useOutsideClick } from "@/hooks/useOutsideClick";
@@ -141,8 +141,20 @@ export default function BottomBar({
         <CustomBtn
           isToggle
           isActive={statusOpen}
-          icon={<><UserRoundCheck className="relative bottom-[1px] left-[1.5px]" /><span className="sr-only">상태 설정</span></>}
-          activeBgColor="bg-green-semidark"
+          icon={
+            <>
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 9 C11.3 1.5 7 -1 3 3 S1.5 11.3 9 12
+                         C1.5 12.7 -1 17 3 21 S11.3 22.5 12 15
+                         C12.7 22.5 17 25 21 21 S22.5 12.7 15 12
+                         C22.5 11.3 25 7 21 3 S12.7 1.5 12 9Z" />
+              </svg>
+              <span className="sr-only">상태 설정</span>
+            </>
+          }
+          iconColor="text-green-dark"
+          bgColor="bg-green-light"
+          activeBgColor="bg-green-normal"
           disabled={statusDisabled}
           onClick={() => setPopup(statusOpen ? null : "status")}
         />
