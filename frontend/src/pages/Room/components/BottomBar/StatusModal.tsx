@@ -22,21 +22,12 @@ export default function StatusModal({ current, onSelect }: StatusModalProps) {
               type="button"
               aria-pressed={current === code}
               className="grid place-items-center rounded-xl border border-white/20 px-3 pt-[17px] pb-[12px] transition-colors hover:bg-green-normal/10 focus-visible:bg-green-normal/10 aria-pressed:bg-green-semidark"
-              onClick={() => onSelect(code)}
+              onClick={() => onSelect(current === code ? "" : code)}
             >
               <StatusLabel message={code} />
             </button>
           ))}
         </div>
-        {current && (
-          <button
-            type="button"
-            className="mt-3 ml-auto block text-sm text-white/80 hover:text-white hover:underline"
-            onClick={() => onSelect("")}
-          >
-            상태 해제
-          </button>
-        )}
       </div>
     </div>
   );
