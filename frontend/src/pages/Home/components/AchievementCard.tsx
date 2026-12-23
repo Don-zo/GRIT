@@ -2,7 +2,7 @@ import React from "react";
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Trophy, Settings } from "lucide-react";
+import { Trophy, ChevronRight } from "lucide-react";
 import { QUERY_KEYS } from "@/apis/constants/queryKeys";
 import { todoApi } from "@/apis/domains/todo/api";
 import { userApi } from "@/apis/domains/user/api";
@@ -69,7 +69,7 @@ const AchievementCard: React.FC = () => {
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Trophy className="h-6 w-6 text-green-normal" strokeWidth={2} />
-            <span className="text-bodyLg text-white">오늘의 달성도</span>
+            <span className="text-bodyLg text-white">오늘의 투두 달성도</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-bodyLg text-white">
@@ -81,8 +81,8 @@ const AchievementCard: React.FC = () => {
               aria-label="할 일로 이동"
               className="shrink-0"
             >
-              <Settings
-                className="h-4 w-4 cursor-pointer text-white"
+              <ChevronRight
+                className="h-5 w-5 cursor-pointer text-white"
                 strokeWidth={2}
               />
             </button>
@@ -98,7 +98,7 @@ const AchievementCard: React.FC = () => {
 
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="mb-2 mt-2 flex items-center justify-between">
-          <h3 className="text-bodyMd text-white">이번 주 기록</h3>
+          <h3 className="text-bodyMd text-white">지난 7일간 기록</h3>
           {isLoading && (
             <span className="text-caption text-gray-light">로딩 중…</span>
           )}
