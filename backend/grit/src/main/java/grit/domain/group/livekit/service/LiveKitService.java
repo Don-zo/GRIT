@@ -1,5 +1,6 @@
 package grit.domain.group.livekit.service;
 
+import java.io.IOException;
 import grit.domain.group.GroupService;
 import grit.domain.group.entity.Group;
 import grit.domain.group.livekit.constraint.ReactionEmoji;
@@ -167,4 +168,20 @@ public class LiveKitService {
         return "group:" + groupCode;
     }
 
+
+    public void updateStatus(Member member, String groupCode, String message) {
+        Group group = groupService.findGroupByCode(groupCode);
+        checkPermission(member, group);
+        try {
+            var response = client.updateParticipant(
+                    roomName(group.getCode()), member.getNickname(),
+                    null, null, null, Map.of("grit.status", message.strip())
+            ).execute();
+            if (!response.isSuccessful()) {
+                throw new IllegalStateException("LiveKit 상태 변경 실패: " + response.code());
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("LiveKit 상태 변경 실패", e);
+        }
+    }
 }
