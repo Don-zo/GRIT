@@ -53,6 +53,7 @@ export function useRoomParticipants(
 
         return {
           id: participant.identity,
+          statusMessage: participant.statusMessage,
           name: participant.name,
           isMuted: participant.isMuted,
           isSpeaking: participant.isSpeaking,

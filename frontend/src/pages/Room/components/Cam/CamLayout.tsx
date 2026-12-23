@@ -4,6 +4,7 @@ import Avatar from "../../../../components/Avatar";
 import { getLayoutPreset } from "./layoutPresets";
 
 interface Participant {
+  statusMessage?: string;
   id: string;
   name: string;
   isMuted?: boolean;
@@ -106,9 +107,10 @@ export default function CamLayout({ participants, pomodoro }: CamLayoutProps) {
               {participant.audio}
 
               <div
-                className={`absolute left-4 bottom-4 flex ${"nameBadgeLeftSpacing" in box && box.nameBadgeLeftSpacing ? box.nameBadgeLeftSpacing : ""}`}
+                className={`absolute left-4 bottom-4 max-w-[calc(100%-2rem)] flex ${"nameBadgeLeftSpacing" in box && box.nameBadgeLeftSpacing ? box.nameBadgeLeftSpacing : ""}`}
               >
                 <NameBadge
+                  statusMessage={participant.statusMessage}
                   name={participant.name}
                   isMuted={participant.isMuted ?? false}
                   onToggleMute={participant.onToggleMute}

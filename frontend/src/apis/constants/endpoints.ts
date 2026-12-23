@@ -37,6 +37,7 @@ export const ENDPOINTS = {
       `/api/group/${groupCode}/livekit/other-room`,
     REACTIONS: (groupCode: string) =>
       `/api/group/${groupCode}/livekit/reactions`,
+    STATUS: (groupCode: string) => `/api/group/${groupCode}/livekit/status`,
     REACTION: (groupCode: string) => `/api/group/${groupCode}/livekit/reaction`,
     STUDY_TIME: (groupCode: string) =>
       `/api/group/${groupCode}/livekit/study-time`,

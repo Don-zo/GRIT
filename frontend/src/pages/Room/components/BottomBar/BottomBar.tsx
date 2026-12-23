@@ -1,6 +1,7 @@
 import CustomBtn from "@/pages/Room/components/CustomBtn";
 import { useRef, useState } from "react";
-import { Mic, MicOff, Video, VideoOff, Smile, X } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, Smile, UserRoundCheck, X } from "lucide-react";
+import StatusModal from "./StatusModal";
 import type { Reaction } from "@/apis/domains/livekit/type";
 import { useOutsideClick } from "@/hooks/useOutsideClick";
 import EmojiModal from "./EmojiModal";
@@ -11,6 +12,9 @@ import type {
 } from "@/apis/domains/pomodoro/type";
 
 type BottomBarProps = {
+  myStatus: string;
+  statusDisabled: boolean;
+  onStatusChange: (message: string) => void;
   reactions?: Reaction[];
   onSendReaction?: (reaction: Reaction) => void;
   onPomodoroStart?: (body: StartPomodoroRequest) => void;
@@ -31,6 +35,9 @@ type BottomBarProps = {
 };
 
 export default function BottomBar({
+  myStatus,
+  statusDisabled,
+  onStatusChange,
   reactions = [],
   onSendReaction,
   onPomodoroStart,
@@ -49,18 +56,19 @@ export default function BottomBar({
   isCamOn = false,
   isMediaTogglePending = false,
 }: BottomBarProps) {
-  const [emojiOpen, setEmojiOpen] = useState(false);
-  const [pomodoroOpen, setPomodoroOpen] = useState(false);
+  const [popup, setPopup] = useState<"emoji" | "status" | "pomodoro" | null>(null);
+  const emojiOpen = popup === "emoji";
+  const pomodoroOpen = popup === "pomodoro";
+  const statusOpen = popup === "status";
+  const closePopup = () => setPopup(null);
 
   const emojiWrapperRef = useRef<HTMLDivElement>(null);
   const pomodoroWrapperRef = useRef<HTMLDivElement>(null);
 
-  useOutsideClick(emojiWrapperRef, () => setEmojiOpen(false), emojiOpen);
-  useOutsideClick(
-    pomodoroWrapperRef,
-    () => setPomodoroOpen(false),
-    pomodoroOpen,
-  );
+  const statusWrapperRef = useRef<HTMLDivElement>(null);
+  useOutsideClick(emojiWrapperRef, closePopup, emojiOpen);
+  useOutsideClick(pomodoroWrapperRef, closePopup, pomodoroOpen);
+  useOutsideClick(statusWrapperRef, closePopup, statusOpen);
 
   const handleMicToggle = () => {
     if (isMediaTogglePending) return;
@@ -112,13 +120,7 @@ export default function BottomBar({
           icon={<Smile />}
           bgColor="bg-gray-dark"
           activeBgColor="bg-green-semidark"
-          onClick={() =>
-            setEmojiOpen((prev) => {
-              const next = !prev;
-              if (next) setPomodoroOpen(false);
-              return next;
-            })
-          }
+          onClick={() => setPopup(emojiOpen ? null : "emoji")}
         />
 
         {/* 이모지 모달 */}
@@ -128,8 +130,31 @@ export default function BottomBar({
           onSelect={(reaction) => {
             onSendReaction?.(reaction);
           }}
-          onClose={() => setEmojiOpen(false)}
+          onClose={closePopup}
         />
+      </div>
+
+      {/* 상태 설정 */}
+      <div className="relative" ref={statusWrapperRef} onKeyDown={(event) => {
+        if (event.key === "Escape") closePopup();
+      }}>
+        <CustomBtn
+          isToggle
+          isActive={statusOpen}
+          icon={<><UserRoundCheck className="relative bottom-[1px] left-[1.5px]" /><span className="sr-only">상태 설정</span></>}
+          activeBgColor="bg-green-semidark"
+          disabled={statusDisabled}
+          onClick={() => setPopup(statusOpen ? null : "status")}
+        />
+        {statusOpen && (
+          <StatusModal
+            current={myStatus}
+            onSelect={(message) => {
+              onStatusChange(message);
+              closePopup();
+            }}
+          />
+        )}
       </div>
 
       {/* 뽀모도로 */}
@@ -139,20 +164,14 @@ export default function BottomBar({
           isActive={pomodoroOpen}
           icon={<img src="/icons/ic_pomodoro.svg" className="w-6 h-[26px]" />}
           activeBgColor="bg-green-semidark"
-          onClick={() =>
-            setPomodoroOpen((prev) => {
-              const next = !prev;
-              if (next) setEmojiOpen(false);
-              return next;
-            })
-          }
+          onClick={() => setPopup(pomodoroOpen ? null : "pomodoro")}
           className="py-[18px]"
         />
 
         {/* 뽀모도로 모달 */}
         <PomodoroModal
           open={pomodoroOpen}
-          onClose={() => setPomodoroOpen(false)}
+          onClose={closePopup}
           status={pomodoroStatus}
           isStarting={isStartingPomodoro}
           isPausing={isPausingPomodoro}
@@ -169,7 +188,7 @@ export default function BottomBar({
           }}
           onStart={(body) => {
             onPomodoroStart?.(body);
-            setPomodoroOpen(false);
+            closePopup();
           }}
         />
       </div>
