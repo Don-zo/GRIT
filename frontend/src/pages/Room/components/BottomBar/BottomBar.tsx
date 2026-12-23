@@ -152,9 +152,10 @@ export default function BottomBar({
               <span className="sr-only">상태 설정</span>
             </>
           }
-          iconColor="text-green-dark"
-          bgColor="bg-green-light"
-          activeBgColor="bg-green-normal"
+          iconColor="text-green-semidark"
+          activeIconColor="text-white"
+          bgColor="bg-gray-dark"
+          activeBgColor="bg-green-semidark"
           disabled={statusDisabled}
           onClick={() => setPopup(statusOpen ? null : "status")}
         />
