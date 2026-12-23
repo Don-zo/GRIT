@@ -13,6 +13,7 @@ export interface UseLiveKitProps {
 }
 
 export interface ParticipantData {
+  statusMessage: string;
   identity: string;
   name: string;
   imageUrl?: string | null;

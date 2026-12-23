@@ -26,6 +26,9 @@ const RoomPage = () => {
 
   const {
     remoteParticipants,
+    myStatus,
+    changeStatus,
+    statusDisabled,
     isConnected,
     isMicrophoneEnabled,
     isCameraEnabled,
@@ -103,6 +106,9 @@ const RoomPage = () => {
         <ReactionFloater reactions={reactions.receivedReactions} />
 
         <BottomBar
+          myStatus={myStatus}
+          onStatusChange={changeStatus}
+          statusDisabled={statusDisabled}
           reactions={reactions.reactions}
           onSendReaction={reactions.handleSendReaction}
           pomodoroStatus={pomodoro.displayStatus?.status}
