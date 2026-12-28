@@ -99,7 +99,14 @@ public class LiveKitController {
             @PathVariable String groupCode,
             @Valid @RequestBody LiveKitStatusRequestDto requestDto) {
         Member member = memberService.findMemberById(memberPrincipal.id());
-        liveKitService.updateStatus(member, groupCode, requestDto.message());
+        String status = requestDto.message();
+        if (!status.isEmpty()) {
+            long startedAt = System.currentTimeMillis();
+            Integer minutes = requestDto.returnMinutes();
+            String returnAt = minutes == null ? "" : Long.toString(startedAt + minutes * 60_000L);
+            status += "@" + returnAt + "@" + startedAt;
+        }
+        liveKitService.updateStatus(member, groupCode, status);
         return ResponseEntity.noContent().build();
     }
 }
