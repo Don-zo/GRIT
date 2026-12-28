@@ -68,8 +68,14 @@ public class FriendService {
         return toFriendDto(friend);
     }
 
-    public void heartbeat(Long memberId) {
+    public ActivityStatus heartbeat(Long memberId) {
+        String nickname = memberService.findMemberById(memberId).getNickname();
         redis.opsForValue().set(onlineKey(memberId), "1", ONLINE_TTL);
+        if (nickname == null || nickname.isBlank()) {
+            return ActivityStatus.ONLINE;
+        }
+        boolean studying = roomStatus.getActiveParticipants(List.of(nickname)).contains(nickname);
+        return ActivityStatus.resolve(studying, true);
     }
 
     private String onlineKey(Long memberId) {

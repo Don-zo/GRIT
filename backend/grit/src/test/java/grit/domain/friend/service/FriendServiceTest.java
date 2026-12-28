@@ -35,8 +35,22 @@ class FriendServiceTest {
     @Test
     void heartbeatRenewsExpiringKey() {
         when(redis.opsForValue()).thenReturn(values);
-        service.heartbeat(7L);
+        Member me = mock(Member.class);
+        when(members.findMemberById(7L)).thenReturn(me);
+        when(me.getNickname()).thenReturn("me");
+        when(rooms.getActiveParticipants(List.of("me"))).thenReturn(Set.of());
+        assertThat(service.heartbeat(7L)).isEqualTo(ONLINE);
         verify(values).set("presence:online:7", "1", Duration.ofSeconds(90));
+    }
+
+    @Test
+    void heartbeatReflectsRoomParticipationOnAnotherDevice() {
+        Member me = mock(Member.class);
+        when(members.findMemberById(7L)).thenReturn(me);
+        when(me.getNickname()).thenReturn("me");
+        when(redis.opsForValue()).thenReturn(values);
+        when(rooms.getActiveParticipants(List.of("me"))).thenReturn(Set.of("me"));
+        assertThat(service.heartbeat(7L)).isEqualTo(STUDYING);
     }
 
     @Test
