@@ -38,3 +38,12 @@ export function readStatus(attributes: Record<string, string>) {
   const message = attributes[STATUS_KEY] ?? "";
   return getStatus(parseStatus(message).code) ? message : "";
 }
+
+// 시작 시각이 없는 상태는 처음 관측한 시각부터 계산한다.
+export function resolveRemoteStatus(message: string, previous: string, observedAt: number) {
+  if (!message || parseStatus(message).startedAt) return message;
+  const { code, returnAt } = parseStatus(message);
+  const last = parseStatus(previous);
+  const start = last.code === code && last.startedAt ? last.startedAt : observedAt;
+  return `${code}@${returnAt ?? ""}@${start}`;
+}

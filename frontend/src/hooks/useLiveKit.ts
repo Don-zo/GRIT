@@ -12,7 +12,7 @@ import {
   Participant,
 } from "livekit-client";
 import type { UseLiveKitProps, ParticipantData } from "@/types/livekit";
-import { readStatus, STATUS_KEY } from "@/utils/roomStatus";
+import { readStatus, resolveRemoteStatus, STATUS_KEY } from "@/utils/roomStatus";
 import { BackgroundProcessor } from "@livekit/track-processors";
 
 const getParticipantImageUrl = (metadata?: string): string | null => {
@@ -130,10 +130,15 @@ export const useLiveKit = ({
         Track.Source.Microphone,
       );
 
+      const message = readStatus(participant.attributes);
+      const observedAt = Date.now();
       setParticipants((prev) => {
         const next = new Map(prev);
+        const previous = prev.get(participant.identity);
         const participantData: ParticipantData = {
-          statusMessage: readStatus(participant.attributes),
+          statusMessage: participant.isLocal
+            ? message
+            : resolveRemoteStatus(message, previous?.statusMessage ?? "", observedAt),
           identity: participant.identity,
           name: participant.name || participant.identity,
           imageUrl: getParticipantImageUrl(participant.metadata),
@@ -141,7 +146,7 @@ export const useLiveKit = ({
           audioTrack: audioPublication?.track,
           isMuted: audioPublication?.isMuted ?? true,
           isVideoEnabled: !(videoPublication?.isMuted ?? true),
-          isSpeaking: prev.get(participant.identity)?.isSpeaking ?? false,
+          isSpeaking: previous?.isSpeaking ?? false,
         };
         next.set(participant.identity, participantData);
         return next;
