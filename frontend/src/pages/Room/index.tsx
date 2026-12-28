@@ -45,6 +45,12 @@ const RoomPage = () => {
     remoteParticipants,
   );
 
+  async function handleStatusChange(code: string, minutes?: number) {
+    const saved = await changeStatus(code, minutes);
+    if (saved) studyTime.confirmStatus(code);
+    return saved;
+  }
+
   return (
     <SmallViewportNotice>
       <div className="relative flex flex-col w-full h-screen bg-gray-darkest">
@@ -107,7 +113,7 @@ const RoomPage = () => {
 
         <BottomBar
           myStatus={myStatus}
-          onStatusChange={changeStatus}
+          onStatusChange={handleStatusChange}
           statusDisabled={statusDisabled}
           reactions={reactions.reactions}
           onSendReaction={reactions.handleSendReaction}

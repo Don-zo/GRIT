@@ -1,6 +1,7 @@
+import CloverIcon from "./CloverIcon";
 import CustomBtn from "@/pages/Room/components/CustomBtn";
 import { useRef, useState } from "react";
-import { Mic, MicOff, Video, VideoOff, Smile, UserRoundCheck, X } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, Smile, X } from "lucide-react";
 import StatusModal from "./StatusModal";
 import type { Reaction } from "@/apis/domains/livekit/type";
 import { useOutsideClick } from "@/hooks/useOutsideClick";
@@ -14,7 +15,7 @@ import type {
 type BottomBarProps = {
   myStatus: string;
   statusDisabled: boolean;
-  onStatusChange: (message: string) => void;
+  onStatusChange: (message: string, returnMinutes?: number) => Promise<boolean>;
   reactions?: Reaction[];
   onSendReaction?: (reaction: Reaction) => void;
   onPomodoroStart?: (body: StartPomodoroRequest) => void;
@@ -66,6 +67,9 @@ export default function BottomBar({
   const pomodoroWrapperRef = useRef<HTMLDivElement>(null);
 
   const statusWrapperRef = useRef<HTMLDivElement>(null);
+  const togglePopup = (next: NonNullable<typeof popup>) => {
+    setPopup(popup === next ? null : next);
+  };
   useOutsideClick(emojiWrapperRef, closePopup, emojiOpen);
   useOutsideClick(pomodoroWrapperRef, closePopup, pomodoroOpen);
   useOutsideClick(statusWrapperRef, closePopup, statusOpen);
@@ -120,7 +124,7 @@ export default function BottomBar({
           icon={<Smile />}
           bgColor="bg-gray-dark"
           activeBgColor="bg-green-semidark"
-          onClick={() => setPopup(emojiOpen ? null : "emoji")}
+          onClick={() => togglePopup("emoji")}
         />
 
         {/* 이모지 모달 */}
@@ -141,17 +145,27 @@ export default function BottomBar({
         <CustomBtn
           isToggle
           isActive={statusOpen}
-          icon={<><UserRoundCheck className="relative bottom-[1px] left-[1.5px]" /><span className="sr-only">상태 설정</span></>}
+          icon={
+            <>
+              <CloverIcon />
+              <span className="sr-only">상태 설정</span>
+            </>
+          }
+          iconColor="text-green-normal"
+          bgColor="bg-gray-dark"
           activeBgColor="bg-green-semidark"
           disabled={statusDisabled}
-          onClick={() => setPopup(statusOpen ? null : "status")}
+          onClick={() => togglePopup("status")}
         />
         {statusOpen && (
           <StatusModal
             current={myStatus}
-            onSelect={(message) => {
-              onStatusChange(message);
-              closePopup();
+            saving={statusDisabled}
+            onClose={closePopup}
+            onSelect={async (message, minutes) => {
+              if (await onStatusChange(message, minutes)) {
+                setPopup((open) => open === "status" ? null : open);
+              }
             }}
           />
         )}
@@ -164,7 +178,7 @@ export default function BottomBar({
           isActive={pomodoroOpen}
           icon={<img src="/icons/ic_pomodoro.svg" className="w-6 h-[26px]" />}
           activeBgColor="bg-green-semidark"
-          onClick={() => setPopup(pomodoroOpen ? null : "pomodoro")}
+          onClick={() => togglePopup("pomodoro")}
           className="py-[18px]"
         />
 

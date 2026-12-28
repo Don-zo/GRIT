@@ -1,3 +1,4 @@
+import StatusLabel from "../StatusLabel";
 import React from "react";
 import { NameBadge } from "./NameBadge";
 import Avatar from "../../../../components/Avatar";
@@ -105,12 +106,14 @@ export default function CamLayout({ participants, pomodoro }: CamLayoutProps) {
                 )}
               </div>
               {participant.audio}
+              {participant.statusMessage && (
+                <StatusLabel message={participant.statusMessage} />
+              )}
 
               <div
                 className={`absolute left-4 bottom-4 max-w-[calc(100%-2rem)] flex ${"nameBadgeLeftSpacing" in box && box.nameBadgeLeftSpacing ? box.nameBadgeLeftSpacing : ""}`}
               >
                 <NameBadge
-                  statusMessage={participant.statusMessage}
                   name={participant.name}
                   isMuted={participant.isMuted ?? false}
                   onToggleMute={participant.onToggleMute}
