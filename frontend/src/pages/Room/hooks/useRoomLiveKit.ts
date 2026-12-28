@@ -4,6 +4,7 @@ import { isAxiosError } from "axios";
 import { checkIsInOtherRoom, getLiveKitToken, updateRoomStatus } from "@/apis/domains/livekit/api";
 import { LIVEKIT_URL } from "@/apis/constants/endpoints";
 import { useLiveKit } from "@/hooks/useLiveKit";
+import { timedStatus } from "@/utils/roomStatus";
 import { useToastContext } from "@/contexts/ToastContext";
 import { PATHS } from "@/routes/path";
 import type { RoomEntryLocationState } from "@/pages/Home/hooks/useRoomEntryFlow";
@@ -38,7 +39,7 @@ export function useRoomLiveKit(
   }
 
   const {
-    participants: remoteParticipants,
+    participants,
     room,
     error,
     isConnected,
@@ -187,17 +188,45 @@ export function useRoomLiveKit(
   }, []);
 
   const [savingStatus, setSavingStatus] = useState(false);
-  const myStatus = remoteParticipants.find(
-    (participant) => participant.identity === room?.localParticipant.identity,
+  const [savedStatus, setSavedStatus] = useState<{
+    room: NonNullable<typeof room>;
+    previous: string;
+    code: string;
+    message: string;
+  }>();
+  const identity = room?.localParticipant.identity;
+  const liveStatus = participants.find(
+    (participant) => participant.identity === identity,
   )?.statusMessage ?? "";
 
-  async function changeStatus(message: string) {
-    if (!groupCode || !isConnected || savingStatus) return;
+  // 속성 이벤트가 늦거나 서버가 코드만 돌려줄 때도 내 캠과 팝업은 같은 시간을 쓴다.
+  const myStatus = savedStatus && savedStatus.room === room &&
+    (liveStatus === savedStatus.previous || liveStatus === savedStatus.code)
+    ? savedStatus.message
+    : liveStatus;
+  const remoteParticipants = myStatus === liveStatus ? participants : participants.map(
+    (participant) => participant.identity === identity
+      ? { ...participant, statusMessage: myStatus }
+      : participant,
+  );
+
+  async function changeStatus(message: string, returnMinutes?: number) {
+    if (!room || !groupCode || !isConnected || savingStatus) return false;
     setSavingStatus(true);
+    const startedAt = Date.now();
     try {
-      await updateRoomStatus(groupCode, message);
+      await updateRoomStatus(groupCode, message, returnMinutes);
+      if (roomRef.current !== room) return false;
+      setSavedStatus({
+        room,
+        previous: liveStatus,
+        code: message,
+        message: timedStatus(message, startedAt, returnMinutes),
+      });
+      return true;
     } catch {
       notify("상태를 변경하지 못했어요. 다시 시도해 주세요.", "error");
+      return false;
     } finally {
       setSavingStatus(false);
     }

@@ -2,6 +2,7 @@ import {
   confirmedStudyChoice, confirmedStudyFloor, linkedStudyView, previewStudy, studyDisplaySeconds, toggleLinkedStudy,
   type LinkedStudy, type PomodoroPreview, type StudyFloor,
 } from "@/utils/timerPreview";
+import { getStatus } from "@/utils/roomStatus";
 import { toast } from "sonner";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,6 +42,10 @@ function writeKeepRunningIntent(keepRunning: boolean) {
 
 function isPomodoroBlockingPhase(phase: PomodoroStudyPhase): boolean {
   return phase === "break" || phase === "paused";
+}
+
+function pausesStudyTimer(code: string): boolean {
+  return !!getStatus(code) && code !== "STUDYING" && code !== "IN_LECTURE";
 }
 
 type UseRoomStudyTimeOptions = {
@@ -163,6 +168,7 @@ export function useRoomStudyTime({
 
   const [isSyncing, setIsSyncing] = useState(false);
   const desiredRunningRef = useRef<boolean | null>(null);
+  const statusPauseRef = useRef(false);
   const inflightRef = useRef<boolean | null>(null);
 
   const flushDesired = useCallback(async () => {
@@ -242,6 +248,7 @@ export function useRoomStudyTime({
   }, [setDesiredRunning]);
 
   const handleToggle = useCallback(() => {
+    statusPauseRef.current = false;
     if (linked && displayedMember) {
       const now = performance.now();
       setManual((prev) => toggleLinkedStudy(
@@ -252,9 +259,21 @@ export function useRoomStudyTime({
     setDesiredRunning(!requestedRunning());
   }, [displayedMember, floor, linked, requestedRunning, setDesiredRunning]);
 
+  function confirmStatus(code: string) {
+    if (pausesStudyTimer(code)) {
+      if (requestedRunning()) {
+        statusPauseRef.current = true;
+        syncPause();
+      }
+    } else if (statusPauseRef.current) {
+      statusPauseRef.current = false;
+      syncResume();
+    }
+  }
+
   /** 재생 의도인데 서버/캐시가 멈춤이면 다시 재생 (탭 복귀·refetch 대응) */
   const restoreKeepRunningIfNeeded = useCallback(() => {
-    if (linked || inflightRef.current !== null || !readKeepRunningIntent()) return;
+    if (statusPauseRef.current || linked || inflightRef.current !== null || !readKeepRunningIntent()) return;
 
     const phase = pomodoroStatus ? getPomodoroStudyPhase(pomodoroStatus) : "idle";
     if (isPomodoroBlockingPhase(phase)) return;
@@ -305,7 +324,7 @@ export function useRoomStudyTime({
     const member = confirmedStudyChoice(linkedRef.current, phase, myMemberId);
     if (prevPhase === null && !member) return;
 
-    const running = member?.running ?? shouldStudyTimerRunForPhase(phase);
+    const running = !statusPauseRef.current && (member?.running ?? shouldStudyTimerRunForPhase(phase));
     writeKeepRunningIntent(running);
     setDesiredRunning(running, member);
   }, [myMemberId, pomodoroStatus, setDesiredRunning]);
@@ -335,6 +354,7 @@ export function useRoomStudyTime({
     isFetching,
     isTogglePending: isSyncing,
     handleToggle,
+    confirmStatus,
     syncResume,
     syncPause,
     applyLiveKitSync,
