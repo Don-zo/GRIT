@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -208,6 +209,19 @@ class LiveKitRoomStatusServiceTest {
         )).thenReturn(1L);
 
         assertThat(service.applyWebhookEvent(event)).isEmpty();
+    }
+
+    @Test
+    void onlyStandardParticipantsAffectRoomCount() {
+        for (String action : List.of("participant_joined", "participant_left")) {
+            WebhookEvent event = participantEvent(action, "group:CURRENT", "member", "PA_1");
+            WebhookEvent other = event.toBuilder()
+                    .setParticipant(event.getParticipant().toBuilder().setKind(ParticipantInfo.Kind.SIP))
+                    .build();
+
+            assertThat(service.applyWebhookEvent(other)).isEmpty();
+        }
+        verifyNoInteractions(redisTemplate);
     }
 
     @Test

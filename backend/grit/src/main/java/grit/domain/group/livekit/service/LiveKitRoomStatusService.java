@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import livekit.LivekitModels.ParticipantInfo;
 import livekit.LivekitWebhook.WebhookEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataAccessException;
@@ -115,6 +116,11 @@ public class LiveKitRoomStatusService {
 
         String roomName = event.getRoom().getName();
         if (!roomName.startsWith(ROOM_NAME_PREFIX) || roomName.length() == ROOM_NAME_PREFIX.length()) {
+            return Optional.empty();
+        }
+
+        if ((EVENT_PARTICIPANT_JOINED.equals(event.getEvent()) || EVENT_PARTICIPANT_LEFT.equals(event.getEvent()))
+                && event.getParticipant().getKind() != ParticipantInfo.Kind.STANDARD) {
             return Optional.empty();
         }
 
