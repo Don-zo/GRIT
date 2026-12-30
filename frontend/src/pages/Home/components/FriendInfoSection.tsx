@@ -40,18 +40,20 @@ export default function FriendInfoSection({ friend }: { friend: FriendDetail }) 
         }
       }}
       transition={{ duration: reduceMotion ? 0 : 0.28, ease: "easeInOut" }}
-      className="scroll-mb-4 overflow-hidden text-white [--color-home-card:var(--color-green-semidark)] [--color-home-accent:#2E3039] [--color-home-track:var(--color-home-accent)]"
+      className="scroll-mb-4 overflow-hidden text-white"
     >
-      <div className="flex flex-col-reverse items-stretch gap-4 pt-8 lg:flex-row">
+      <div className="mt-8 flex flex-col-reverse rounded-2xl bg-home-card lg:flex-row lg:gap-4">
         <AchievementCard
+          embedded
           title={`${friend.nickname}의 오늘의 달성도`}
           data={data?.achievement}
           isLoading={isLoading}
           isError={isError}
         />
-        <div className="flex w-full flex-col gap-3 self-stretch lg:w-1/2">
+        <div className="flex w-full flex-col lg:w-1/2">
           <ProfileCard member={friend} />
           <WeeklyStudyGoalCard
+            embedded
             title={`${friend.nickname}의 이번 주 목표 공부시간`}
             goal={friend.weeklyStudyTimeGoal}
             studyTime={data?.studyTime}

@@ -3,6 +3,7 @@ import { formatStudyGoalDisplay } from "@/utils/studyGoalTime";
 import { getStudyTimeProgressPercent } from "@/utils/studyTime";
 
 interface WeeklyStudyGoalCardProps {
+  embedded?: boolean;
   title?: string;
   goal?: string | null;
   studyTime?: WeeklyStudyProgress;
@@ -11,6 +12,7 @@ interface WeeklyStudyGoalCardProps {
 }
 
 export default function WeeklyStudyGoalCard({
+  embedded = false,
   title = "이번 주 목표 공부시간",
   goal,
   studyTime,
@@ -24,7 +26,9 @@ export default function WeeklyStudyGoalCard({
   );
 
   return (
-    <div className="w-full rounded-2xl bg-home-card p-5">
+    <div
+      className={`w-full px-5 ${embedded ? "flex flex-auto flex-col justify-center py-9.5" : "rounded-2xl bg-home-card py-5"}`}
+    >
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className="min-w-0 break-keep text-bodyMd leading-bodyMd [overflow-wrap:anywhere]">
           {title}
@@ -34,7 +38,7 @@ export default function WeeklyStudyGoalCard({
         </span>
       </div>
       {isError && !studyTime ? (
-        <p className="text-caption font-semibold text-red-300 in-[#friend-info]:text-white">공부시간 조회 실패</p>
+        <p className="text-caption font-semibold text-red-300">공부시간 조회 실패</p>
       ) : (
         <div className="h-4 w-full overflow-hidden rounded-full bg-home-track">
           <div

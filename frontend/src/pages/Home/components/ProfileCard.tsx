@@ -75,7 +75,7 @@ export function ProfileCard({
 
   return (
     <div
-      className={`flex min-h-0 flex-1 flex-col rounded-2xl p-6 ${isFriend ? "bg-home-card [--color-green-semidark:var(--color-home-accent)]" : "bg-green-dark"}`}
+      className={`flex flex-col px-6 pt-6 ${isFriend ? "shrink-0" : "min-h-0 flex-1 rounded-2xl bg-green-dark pb-6"}`}
     >
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -132,7 +132,7 @@ export function ProfileCard({
         </div>
 
         <div
-          className={`flex w-[158px] shrink-0 flex-col justify-center rounded-xl p-3.5 ${isFriend ? "bg-home-accent" : "bg-green-darkest/45"}`}
+          className={`flex w-[158px] shrink-0 flex-col justify-center rounded-xl p-3.5 ${isFriend ? "bg-gray-darkest/50" : "bg-green-darkest/45"}`}
         >
           <p className={`break-keep text-[11px] leading-4 tracking-wide ${isFriend ? "text-gray-normal" : "text-white/50"}`}>
             {targetDateLabel}
