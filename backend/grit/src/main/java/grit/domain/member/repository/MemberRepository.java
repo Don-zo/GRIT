@@ -20,6 +20,9 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Member> findLockedById(Long id);
 
+    @Query("select f from Member m join m.friends f where m.id = :memberId and f.id = :friendId")
+    Optional<Member> findFriend(@Param("memberId") Long memberId, @Param("friendId") Long friendId);
+
     @Modifying
     @Query(value =
             "delete from friendship where member_id = :memberId or friend_id = :memberId", nativeQuery = true)
