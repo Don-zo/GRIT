@@ -65,6 +65,7 @@ export default function MyAchievementCard() {
 }
 
 interface AchievementCardProps {
+  embedded?: boolean;
   title?: string;
   data?: TodoAchievementResponse;
   isLoading: boolean;
@@ -73,6 +74,7 @@ interface AchievementCardProps {
 }
 
 export function AchievementCard({
+  embedded = false,
   title = "오늘의 투두 달성도",
   data,
   isLoading,
@@ -89,7 +91,9 @@ export function AchievementCard({
     })) ?? EMPTY_WEEKLY_DATA;
 
   return (
-    <div className="flex min-h-64 w-full flex-col self-stretch rounded-2xl bg-home-card p-6 select-none lg:w-1/2">
+    <div
+      className={`flex min-h-64 w-full flex-col self-stretch p-6 select-none lg:w-1/2 ${embedded ? "" : "rounded-2xl bg-home-card"}`}
+    >
       <div className="mb-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -132,7 +136,7 @@ export function AchievementCard({
             <span className="text-caption">로딩 중…</span>
           )}
           {isError && !isLoading && (
-            <span className="text-caption font-semibold text-red-300 in-[#friend-info]:text-white">조회 실패</span>
+            <span className="text-caption font-semibold text-red-300">조회 실패</span>
           )}
         </div>
         <div className="flex min-h-0 flex-1 items-center gap-2 py-3">
