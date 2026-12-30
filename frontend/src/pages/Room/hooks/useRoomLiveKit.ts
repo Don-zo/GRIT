@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { QUERY_KEYS } from "@/apis/constants/queryKeys";
 import { useLocation, useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { checkIsInOtherRoom, getLiveKitToken, updateRoomStatus } from "@/apis/domains/livekit/api";
@@ -20,6 +22,7 @@ export function useRoomLiveKit(
   groupCode: string | undefined,
   onDataReceived: (payload: Uint8Array) => void,
 ) {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
   const { notify } = useToastContext();
@@ -183,9 +186,12 @@ export function useRoomLiveKit(
     window.addEventListener("pagehide", handlePageHide);
     return () => {
       window.removeEventListener("pagehide", handlePageHide);
+      if (hasMarkedJoinedRef.current) {
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.groups.my });
+      }
       markLiveKitRoomLeft();
     };
-  }, []);
+  }, [queryClient]);
 
   const [savingStatus, setSavingStatus] = useState(false);
   const [savedStatus, setSavedStatus] = useState<{

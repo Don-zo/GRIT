@@ -92,7 +92,7 @@ export default function GroupCard({
               }}
               className="pointer-events-auto flex shrink-0 cursor-pointer text-[15px] font-thin opacity-90 transition-opacity hover:opacity-100 hover:underline"
             >
-              {liveParticipantCount}/{memberCount}
+              {liveParticipantCount ?? "—"}/{memberCount}
             </button>
           </div>
         </div>
