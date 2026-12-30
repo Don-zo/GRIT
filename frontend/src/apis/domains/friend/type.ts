@@ -1,3 +1,6 @@
+import type { WeeklyStudyProgress } from "@/apis/domains/studyTime/type";
+import type { TodoAchievementResponse } from "@/apis/domains/todo/type";
+
 export interface Friend {
   friendId: number;
   nickname: string;
@@ -19,4 +22,9 @@ export interface FriendDetail {
 
 export interface FriendListResponse {
   data: FriendDetail[];
+}
+
+export interface FriendProgress {
+  achievement: TodoAchievementResponse;
+  studyTime: WeeklyStudyProgress;
 }

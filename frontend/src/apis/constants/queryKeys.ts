@@ -18,6 +18,7 @@ export const QUERY_KEYS = {
   },
   friend: {
     all: ["friends"] as const,
+    progress: (friendId: number) => ["friendProgress", friendId] as const,
     presence: ["myPresence"] as const,
   },
   todos: {

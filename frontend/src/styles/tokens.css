@@ -14,6 +14,10 @@
   --color-white: #eeeeee;
   --color-tomato: #a43f3d;
 
+  --color-home-card: #2e3039;
+  --color-home-accent: var(--color-green-normal);
+  --color-home-track: var(--color-gray-semidark);
+
   --z-header: 1000;
   --z-modal: 1100;
   --z-toast: 1200;

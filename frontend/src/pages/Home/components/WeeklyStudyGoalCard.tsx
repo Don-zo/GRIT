@@ -1,37 +1,48 @@
-import { useMember } from "@/hooks/useMember";
-import { useStudyTime } from "@/hooks/useStudyTime";
+import type { WeeklyStudyProgress } from "@/apis/domains/studyTime/type";
 import { formatStudyGoalDisplay } from "@/utils/studyGoalTime";
-import {
-  getDisplayedStudySeconds,
-  getStudyTimeProgressPercent,
-} from "@/utils/studyTime";
+import { getStudyTimeProgressPercent } from "@/utils/studyTime";
 
-export default function WeeklyStudyGoalCard() {
-  const { data: member, isLoading } = useMember();
-  const { data: studyTime } = useStudyTime();
+interface WeeklyStudyGoalCardProps {
+  title?: string;
+  goal?: string | null;
+  studyTime?: WeeklyStudyProgress;
+  isLoading?: boolean;
+  isError?: boolean;
+}
 
-  const goalTimeLabel = formatStudyGoalDisplay(member?.weeklyStudyTimeGoal);
+export default function WeeklyStudyGoalCard({
+  title = "이번 주 목표 공부시간",
+  goal,
+  studyTime,
+  isLoading,
+  isError,
+}: WeeklyStudyGoalCardProps) {
+  const goalTimeLabel = formatStudyGoalDisplay(goal);
   const studyProgressPercent = getStudyTimeProgressPercent(
-    getDisplayedStudySeconds(studyTime),
+    studyTime?.currentWeekStudyTimeSeconds ?? 0,
     studyTime?.weeklyStudyTimeGoalSeconds,
   );
 
   return (
-    <div className="w-full rounded-2xl bg-[#2E3039] p-5">
+    <div className="w-full rounded-2xl bg-home-card p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <span className="shrink-0 text-bodyMd leading-bodyMd text-white">
-          이번 주 목표 공부시간
+        <span className="min-w-0 break-keep text-bodyMd leading-bodyMd [overflow-wrap:anywhere]">
+          {title}
         </span>
-        <span className="break-keep text-right text-bodyMd leading-bodyMd text-white">
+        <span className="shrink-0 text-right text-bodyMd leading-bodyMd">
           {isLoading ? "…" : goalTimeLabel}
         </span>
       </div>
-      <div className="h-4 w-full overflow-hidden rounded-full bg-gray-semidark">
-        <div
-          className="h-full rounded-full bg-green-normal transition-all duration-300"
-          style={{ width: `${studyProgressPercent}%` }}
-        />
-      </div>
+      {isError && !studyTime ? (
+        <p className="text-caption font-semibold text-red-300 in-[#friend-info]:text-white">공부시간 조회 실패</p>
+      ) : (
+        <div className="h-4 w-full overflow-hidden rounded-full bg-home-track">
+          <div
+            className="h-full rounded-full bg-green-normal transition-all duration-300"
+            style={{ width: `${studyProgressPercent}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 }

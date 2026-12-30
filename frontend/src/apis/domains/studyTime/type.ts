@@ -1,7 +1,10 @@
-export type MemberStudyTimeResponse = {
-  weekStartDate: string;
+export type WeeklyStudyProgress = {
   weeklyStudyTimeGoalSeconds: number | null;
   currentWeekStudyTimeSeconds: number;
+};
+
+export type MemberStudyTimeResponse = WeeklyStudyProgress & {
+  weekStartDate: string;
   running: boolean;
   serverNow: string;
   lastStartedAt: string | null;
