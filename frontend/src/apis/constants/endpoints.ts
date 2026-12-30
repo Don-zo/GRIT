@@ -28,6 +28,7 @@ export const ENDPOINTS = {
   },
   FRIEND: {
     LIST: "/api/friends",
+    PROGRESS: (friendId: number) => `/api/friends/${friendId}/progress`,
     PRESENCE: "/api/friends/presence",
     DETAIL: (nickname: string) => `/api/friends/${nickname}`,
   },

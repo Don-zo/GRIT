@@ -1,4 +1,4 @@
-import React from "react";
+import type { TodoAchievementResponse } from "@/apis/domains/todo/type";
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -33,7 +33,7 @@ const EMPTY_WEEKLY_DATA: WeeklyItem[] = Array.from(
   },
 );
 
-const AchievementCard: React.FC = () => {
+export default function MyAchievementCard() {
   const navigate = useNavigate();
   const accessToken = getAccessToken();
   const { data: member } = useQuery({
@@ -54,6 +54,31 @@ const AchievementCard: React.FC = () => {
     enabled: userId != null,
   });
 
+  return (
+    <AchievementCard
+      data={data}
+      isLoading={isLoading}
+      isError={isError}
+      onOpenTodos={() => navigate(PATHS.TODO)}
+    />
+  );
+}
+
+interface AchievementCardProps {
+  title?: string;
+  data?: TodoAchievementResponse;
+  isLoading: boolean;
+  isError: boolean;
+  onOpenTodos?: () => void;
+}
+
+export function AchievementCard({
+  title = "오늘의 투두 달성도",
+  data,
+  isLoading,
+  isError,
+  onOpenTodos,
+}: AchievementCardProps) {
   const resolvedTodayProgress = data?.today.achievementRate ?? 0;
   const resolvedWeeklyData: WeeklyItem[] =
     data?.last7Days.map((item) => ({
@@ -64,31 +89,35 @@ const AchievementCard: React.FC = () => {
     })) ?? EMPTY_WEEKLY_DATA;
 
   return (
-    <div className="flex min-h-64 w-full flex-col self-stretch rounded-2xl bg-[#2E3039] p-6 select-none lg:w-1/2">
+    <div className="flex min-h-64 w-full flex-col self-stretch rounded-2xl bg-home-card p-6 select-none lg:w-1/2">
       <div className="mb-6">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Trophy className="h-6 w-6 text-green-normal" strokeWidth={2} />
-            <span className="text-bodyLg text-white">오늘의 투두 달성도</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-bodyLg text-white">
-              {resolvedTodayProgress}%
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <Trophy className="h-6 w-6 shrink-0 text-home-accent" strokeWidth={2} />
+            <span className="break-keep text-bodyLg [overflow-wrap:anywhere]">
+              {title}
             </span>
-            <button
-              type="button"
-              onClick={() => navigate(PATHS.TODO)}
-              aria-label="할 일로 이동"
-              className="shrink-0"
-            >
-              <ChevronRight
-                className="h-5 w-5 cursor-pointer text-white"
-                strokeWidth={2}
-              />
-            </button>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-bodyLg">
+              {data ? `${resolvedTodayProgress}%` : "—"}
+            </span>
+            {onOpenTodos && (
+              <button
+                type="button"
+                onClick={onOpenTodos}
+                aria-label="할 일로 이동"
+                className="shrink-0"
+              >
+                <ChevronRight
+                  className="h-5 w-5 cursor-pointer text-white"
+                  strokeWidth={2}
+                />
+              </button>
+            )}
           </div>
         </div>
-        <div className="h-4 w-full overflow-hidden rounded-full bg-gray-semidark">
+        <div className="h-4 w-full overflow-hidden rounded-full bg-home-track">
           <div
             className="h-full rounded-full bg-green-normal transition-all duration-600"
             style={{ width: `${resolvedTodayProgress}%` }}
@@ -98,12 +127,12 @@ const AchievementCard: React.FC = () => {
 
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="mb-2 mt-2 flex items-center justify-between">
-          <h3 className="text-bodyMd text-white">지난 7일간 기록</h3>
+          <h3 className="text-bodyMd">지난 7일간 기록</h3>
           {isLoading && (
-            <span className="text-caption text-gray-light">로딩 중…</span>
+            <span className="text-caption">로딩 중…</span>
           )}
           {isError && !isLoading && (
-            <span className="text-caption text-red-300">조회 실패</span>
+            <span className="text-caption font-semibold text-red-300 in-[#friend-info]:text-white">조회 실패</span>
           )}
         </div>
         <div className="flex min-h-0 flex-1 items-center gap-2 py-3">
@@ -116,13 +145,13 @@ const AchievementCard: React.FC = () => {
                 tabIndex={0}
                 className="group relative flex h-full max-h-36 min-h-0 flex-1 flex-col items-center gap-2 outline-none"
               >
-                <div className="relative flex min-h-20 w-5 flex-1 flex-col justify-end overflow-hidden rounded-full bg-gray-semidark">
+                <div className="relative flex min-h-20 w-5 flex-1 flex-col justify-end overflow-hidden rounded-full bg-home-track">
                   <div
                     className="w-full rounded-full bg-green-normal transition-all duration-600"
                     style={{ height: `${item.progress}%` }}
                   />
                 </div>
-                <span className="shrink-0 text-bodySm text-white">
+                <span className="shrink-0 text-bodySm">
                   {item.day}
                 </span>
 
@@ -159,6 +188,4 @@ const AchievementCard: React.FC = () => {
       </div>
     </div>
   );
-};
-
-export default AchievementCard;
+}

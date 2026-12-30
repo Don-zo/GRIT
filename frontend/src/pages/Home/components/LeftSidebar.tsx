@@ -1,21 +1,20 @@
 import { useOutletContext } from "react-router-dom";
-import type { ActivityStatus } from "@/apis/domains/friend/type";
+import type { ActivityStatus, FriendDetail } from "@/apis/domains/friend/type";
 import FriendStatus from "./FriendStatus";
 import { statusInfo } from "./friendStatusInfo";
 import { useState } from "react";
 import { Plus, User, UserCog } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useMember } from "@/hooks/useMember";
 import AddFriendModal from "@/pages/Home/components/Modals/AddFriendModal";
-import { QUERY_KEYS } from "@/apis/constants/queryKeys";
-import { friendApi } from "@/apis/domains/friend/api";
-import { userApi } from "@/apis/domains/user/api";
 import FriendTooltip from "./FriendTooltip";
 
 type LeftSidebarProps = {
   onOpenFriendManage?: () => void;
   onAddFriend?: () => void;
-  onSelectFriend?: (nickname: string) => void;
-  selectedFriendId?: string;
+  friends: FriendDetail[];
+  isFriendsError: boolean;
+  onSelectFriend: (friendId: number) => void;
+  selectedFriendId?: number;
 };
 
 interface HoveredProfile {
@@ -25,6 +24,8 @@ interface HoveredProfile {
 }
 
 export default function LeftSidebar({
+  friends,
+  isFriendsError,
   onAddFriend,
   onSelectFriend,
   selectedFriendId,
@@ -33,21 +34,7 @@ export default function LeftSidebar({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [hovered, setHovered] = useState<HoveredProfile | null>(null);
 
-  const { data: member, isLoading: isMemberLoading } = useQuery({
-    queryKey: QUERY_KEYS.member.me,
-    queryFn: userApi.get,
-  });
-
-  const {
-    data: friends = [],
-    isLoading: isFriendsLoading,
-    isError,
-  } = useQuery({
-    queryKey: QUERY_KEYS.friend.all,
-    queryFn: friendApi.getList,
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: "always",
-  });
+  const { data: member, isLoading: isMemberLoading } = useMember();
 
   const myStatus = useOutletContext<ActivityStatus | null | undefined>();
   const myNickname = member?.nickname?.trim() || member?.email || "나";
@@ -91,7 +78,7 @@ export default function LeftSidebar({
         onClose={() => setIsModalOpen(false)}
       />
 
-      {isError && (
+      {isFriendsError && (
         <p className="mb-2 px-2 text-center text-[10px] text-red-300">
           친구 목록을 불러오지 못했습니다
         </p>
@@ -111,12 +98,18 @@ export default function LeftSidebar({
                 }
                 onMouseLeave={handleMouseLeave}
                 className="flex w-full flex-col items-center"
-                onFocus={(e) => handleMouseEnter(e, {
-                  nickname: myNickname,
-                  introduction: myIntroduction,
-                })}
+                onFocus={(e) =>
+                  handleMouseEnter(e, {
+                    nickname: myNickname,
+                    introduction: myIntroduction,
+                  })
+                }
                 onBlur={handleMouseLeave}
-                aria-label={myStatus ? `내 프로필, ${statusInfo[myStatus].label}` : "내 프로필"}
+                aria-label={
+                  myStatus
+                    ? `내 프로필, ${statusInfo[myStatus].label}`
+                    : "내 프로필"
+                }
               >
                 <div
                   className={[
@@ -154,56 +147,69 @@ export default function LeftSidebar({
           <UserCog size={21} className="translate-x-px" />
         </button>
 
-        {!isFriendsLoading &&
-          friends.map((f) => {
-            const selected = f.nickname === selectedFriendId;
+        {friends.map((f) => {
+          const selected = f.id === selectedFriendId;
 
-            return (
-              <div
-                key={f.nickname}
-                className="relative flex w-full flex-col items-center"
+          return (
+            <div
+              key={f.id}
+              className="relative flex w-full flex-col items-center"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  handleMouseLeave();
+                  onSelectFriend(f.id);
+                }}
+                aria-expanded={selected}
+                aria-controls={selected ? "friend-info" : undefined}
+                onMouseEnter={(e) =>
+                  handleMouseEnter(e, { ...f, isFriend: true })
+                }
+                onFocus={(e) => handleMouseEnter(e, { ...f, isFriend: true })}
+                onBlur={handleMouseLeave}
+                onMouseLeave={handleMouseLeave}
+                className="relative flex w-full cursor-pointer flex-col items-center"
+                aria-label={`${f.nickname} 프로필${f.activityStatus ? ", " + statusInfo[f.activityStatus].label : ""}`}
               >
-                <button
-                  type="button"
-                  onClick={() => onSelectFriend?.(f.nickname)}
-                  onMouseEnter={(e) => handleMouseEnter(e, { ...f, isFriend: true })}
-                  onFocus={(e) => handleMouseEnter(e, { ...f, isFriend: true })}
-                  onBlur={handleMouseLeave}
-                  onMouseLeave={handleMouseLeave}
-                  className="relative flex w-full flex-col items-center"
-                  aria-label={`${f.nickname} 프로필${f.activityStatus ? ", " + statusInfo[f.activityStatus].label : ""}`}
+                <div
+                  className={[
+                    "grid h-12 w-12 place-items-center overflow-hidden rounded-2xl",
+                    "bg-[#3E7358] shadow-[0_10px_30px_rgba(0,0,0,0.30)]",
+                    "ring-2 transition-shadow",
+                    selected
+                      ? "ring-green-normal"
+                      : "ring-transparent hover:ring-white/40",
+                  ].join(" ")}
                 >
-                  <div
-                    className={[
-                      "grid h-12 w-12 place-items-center overflow-hidden rounded-2xl",
-                      "bg-[#3E7358] shadow-[0_10px_30px_rgba(0,0,0,0.30)]",
-                      "ring-2 ring-transparent",
-                      selected ? "ring-[#82C397]" : "",
-                    ].join(" ")}
-                  >
-                    {f.imageUrl ? (
-                      <img
-                        src={f.imageUrl}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <User size={22} className="text-white" />
-                    )}
-                  </div>
-                  {f.activityStatus && <FriendStatus status={f.activityStatus} badge />}
-                </button>
-              </div>
-            );
-          })}
+                  {f.imageUrl ? (
+                    <img
+                      src={f.imageUrl}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <User size={22} className="text-white" />
+                  )}
+                </div>
+                {f.activityStatus && (
+                  <FriendStatus status={f.activityStatus} badge />
+                )}
+              </button>
+            </div>
+          );
+        })}
 
         {hovered && tooltipPosition && (
           <FriendTooltip
             nickname={hovered.nickname}
             introduction={hovered.introduction}
-            status={hovered.isFriend
-              ? friends.find((f) => f.nickname === hovered.nickname)?.activityStatus
-              : myStatus ?? undefined}
+            status={
+              hovered.isFriend
+                ? friends.find((f) => f.nickname === hovered.nickname)
+                    ?.activityStatus
+                : (myStatus ?? undefined)
+            }
             top={tooltipPosition.top}
             left={tooltipPosition.left}
           />

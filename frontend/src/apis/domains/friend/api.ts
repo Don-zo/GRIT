@@ -1,6 +1,10 @@
 import apiClient from "@/apis/client/apiClient";
 import { ENDPOINTS } from "@/apis/constants/endpoints";
-import type { ActivityStatus, FriendDetail } from "@/apis/domains/friend/type";
+import type {
+  ActivityStatus,
+  FriendDetail,
+  FriendProgress,
+} from "@/apis/domains/friend/type";
 
 export const friendApi = {
   heartbeat: async () => {
@@ -12,6 +16,13 @@ export const friendApi = {
   getList: async (): Promise<FriendDetail[]> => {
     const response = await apiClient.get<FriendDetail[]>(ENDPOINTS.FRIEND.LIST);
     return response.data;
+  },
+  getProgress: async (friendId: number, signal: AbortSignal) => {
+    const { data } = await apiClient.get<FriendProgress>(
+      ENDPOINTS.FRIEND.PROGRESS(friendId),
+      { signal },
+    );
+    return data;
   },
   addFriend: async (nickname: string): Promise<FriendDetail> => {
     const response = await apiClient.post<FriendDetail>(
