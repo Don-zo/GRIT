@@ -3,6 +3,8 @@ package grit.domain.friend.controller;
 import grit.domain.auth.infrastructure.jwt.MemberPrincipal;
 import grit.domain.friend.dto.FriendResponseDto;
 import grit.domain.friend.dto.FriendResponseDto.ActivityStatus;
+import grit.domain.friend.dto.FriendProgressResponseDto;
+import grit.domain.friend.service.FriendProgressService;
 import grit.domain.friend.service.FriendService;
 import grit.domain.member.dto.MemberResponseDto;
 import grit.domain.member.entity.Member;
@@ -27,7 +29,20 @@ import java.util.List;
 public class FriendController {
 
     private final FriendService friendService;
+    private final FriendProgressService friendProgressService;
     private final MemberService memberService;
+
+    @Operation(summary = "친구 달성도와 이번 주 공부시간 조회")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "조회 성공"),
+            @ApiResponse(responseCode = "404", description = "친구 목록에 없는 사용자", content = @Content)
+    })
+    @GetMapping("/{friendId}/progress")
+    public ResponseEntity<FriendProgressResponseDto> getFriendProgress(
+            @AuthenticationPrincipal MemberPrincipal memberPrincipal,
+            @PathVariable Long friendId) {
+        return ResponseEntity.ok(friendProgressService.getProgress(memberPrincipal.id(), friendId));
+    }
 
     @Operation(summary = "친구 추가", description = "특정 사용자를 친구로 추가합니다.")
     @ApiResponses(value = {
