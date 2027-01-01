@@ -3,7 +3,6 @@ import PresenceLayout from "./PresenceLayout";
 import HomePage from "@/pages/Home";
 import LandingPage from "@/pages/Landing";
 import SignupPage from "@/pages/Signup";
-import RoomPage from "@/pages/Room";
 import GoogleOAuthRedirectPage from "@/pages/OAuthRedirect";
 import TodoPage from "@/pages/Todo";
 import { PATHS } from "@/routes/path";
@@ -13,7 +12,8 @@ export const router = createBrowserRouter([
     element: <PresenceLayout />,
     children: [
       { path: PATHS.HOME, element: <HomePage /> },
-      { path: PATHS.ROOM, element: <RoomPage /> },
+      // 캠 연결은 홈과 방을 오갈 때도 유지되도록 PresenceLayout에서 렌더링한다.
+      { path: PATHS.ROOM, element: <></> },
       { path: PATHS.TODO, element: <TodoPage /> },
     ],
   },
