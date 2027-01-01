@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
+import { Pencil, UsersRound } from "lucide-react";
 import { useState } from "react";
 import LiveBadge from "./LiveBadge";
 import GroupCodeBadge from "./GroupCodeBadge";
@@ -44,31 +44,48 @@ export default function GroupCard({
 
   return (
     <div
-      onClick={handleGoToRoom}
       onMouseEnter={prefetchStudyTime}
       onFocus={prefetchStudyTime}
-      className="w-full h-fit bg-gray-dark rounded-2xl shadow-xl/20"
+      className="h-fit w-full rounded-2xl bg-gray-dark shadow-xl/20 transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:ring-1 hover:ring-green-normal/70 has-[[data-enter]:focus-visible]:ring-2 has-[[data-enter]:focus-visible]:ring-green-normal motion-reduce:transform-none"
     >
-      <div className="group/card flex flex-col overflow-hidden relative aspect-square rounded-2xl w-full bg-gray-semidark">
+      <div className="group/card flex flex-col overflow-hidden relative aspect-square rounded-2xl w-full bg-green-darkest">
         {imageUrl && (
           <img
             src={imageUrl}
             alt={name}
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-105 motion-reduce:transform-none"
           />
         )}
+        {!imageUrl && (
+          <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-green-semidark/70 to-green-darkest pb-12">
+            <UsersRound
+              aria-hidden
+              className="h-12 w-12 text-green-light/25"
+              strokeWidth={1.25}
+            />
+          </div>
+        )}
+
+        <button
+          type="button"
+          data-enter
+          onClick={handleGoToRoom}
+          disabled={isEntryPending}
+          aria-label={`${name} 스터디룸 입장`}
+          className="absolute inset-0 cursor-pointer outline-none disabled:cursor-wait"
+        />
 
         <div className="relative z-10 flex flex-col h-full pointer-events-none">
           <div className="flex items-start p-4">
-            <LiveBadge isLive={isLive} />
+            {isLive && <LiveBadge />}
             <div className="pointer-events-none ml-auto opacity-0 transition-opacity group-hover/card:opacity-100 group-hover/card:pointer-events-auto pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
               <GroupCodeBadge groupCode={groupCode} />
             </div>
           </div>
 
-          <div className="mt-auto flex items-center justify-between bg-green-semidark px-5 py-3 text-white">
+          <div className="mt-auto flex items-center justify-between bg-green-semidark px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2">
-              <h3 className="truncate text-[15px] leading-4 tracking-tight">
+              <h3 className="truncate text-[15px] font-medium leading-5 tracking-tight">
                 {name}
               </h3>
               <button
@@ -90,7 +107,7 @@ export default function GroupCard({
                 e.stopPropagation();
                 setIsMembersOpen(true);
               }}
-              className="pointer-events-auto flex shrink-0 cursor-pointer text-[15px] font-thin opacity-90 transition-opacity hover:opacity-100 hover:underline"
+              className="pointer-events-auto flex shrink-0 cursor-pointer text-bodyMd tabular-nums text-white/70 transition-colors hover:text-white hover:underline"
             >
               {liveParticipantCount}/{memberCount}
             </button>

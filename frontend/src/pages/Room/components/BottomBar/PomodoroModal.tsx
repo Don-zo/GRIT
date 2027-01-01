@@ -1,14 +1,10 @@
-"use client";
-
 import {
-  useCallback,
-  useEffect,
   useRef,
   useState,
+  type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { Play, Pause, Square } from "lucide-react";
-import ToggleBtn from "@/components/ToggleBtn";
+import { Minus, Play, Plus, X } from "lucide-react";
 import {
   clampFocusMinutes,
   clampTotalRounds,
@@ -17,150 +13,132 @@ import {
 } from "@/apis/domains/pomodoro/type";
 
 type PomodoroModalProps = {
-  open: boolean;
-  onClose?: () => void;
-  onStart?: (body: StartPomodoroRequest) => void;
-  onPause?: () => void;
-  onResume?: () => void;
-  onStop?: () => void;
+  onClose: () => void;
+  onStart: (body: StartPomodoroRequest) => void;
   status?: PomodoroStatus;
   isStarting?: boolean;
-  isPausing?: boolean;
-  isResuming?: boolean;
-  isStopping?: boolean;
   initialStudyMinutes?: number;
   initialRepeat?: number;
 };
 
 const ONE_HOUR_MINUTES = 60;
+const MIN_FOCUS_MINUTES = 5;
+const MAX_ROUNDS = 6;
+const DIAL_SIZE = 168;
+const DIAL_STROKE = 9;
 
-const clampDialFocusMinutes = (value: number) => {
-  const rounded = Math.round(value / 5) * 5;
-  return clampFocusMinutes(rounded);
-};
-
-function PomodoroPreview({
-  studyMinutes,
-  onChangeStudyMinutes,
-  size = 150,
-  strokeWidth = 22,
-}: {
-  studyMinutes: number;
-  onChangeStudyMinutes: (minutes: number) => void;
-  size?: number;
-  strokeWidth?: number;
-}) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
-
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const ratio = studyMinutes / ONE_HOUR_MINUTES;
-  const visibleLen = circumference * ratio;
-
-  const breakMinutes = ONE_HOUR_MINUTES - studyMinutes;
-  const angleDeg = ratio * 360 - 90;
-  const angleRad = (angleDeg * Math.PI) / 180;
-  const knobDistance = radius - strokeWidth / 2 + 5;
-  const knobX = size / 2 + knobDistance * Math.cos(angleRad);
-  const knobY = size / 2 + knobDistance * Math.sin(angleRad);
-
-  const getMinutesFromPointer = useCallback((clientX: number, clientY: number) => {
-    if (!containerRef.current) return null;
-    const rect = containerRef.current.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    const dx = clientX - centerX;
-    const dy = clientY - centerY;
-    if (dx === 0 && dy === 0) return null;
-    const degreeFromXAxis = (Math.atan2(dy, dx) * 180) / Math.PI;
-    const normalized = (degreeFromXAxis + 450) % 360; // rotate start to top
-    const minutes = (normalized / 360) * ONE_HOUR_MINUTES;
-    return clampDialFocusMinutes(minutes);
-  }, []);
-
-  const handlePointerMove = useCallback(
-    (event: PointerEvent) => {
-      const minutes = getMinutesFromPointer(event.clientX, event.clientY);
-      if (minutes !== null) {
-        onChangeStudyMinutes(minutes);
-      }
-    },
-    [getMinutesFromPointer, onChangeStudyMinutes]
+const clampDialFocusMinutes = (value: number) =>
+  Math.max(
+    MIN_FOCUS_MINUTES,
+    clampFocusMinutes(Math.round(value / 5) * 5),
   );
 
-  const handlePointerUp = useCallback(() => setIsDragging(false), []);
+function PomodoroDial({
+  studyMinutes,
+  onChange,
+}: {
+  studyMinutes: number;
+  onChange: (minutes: number) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!isDragging) return;
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
-    return () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-    };
-  }, [handlePointerMove, handlePointerUp, isDragging]);
+  const center = DIAL_SIZE / 2;
+  const radius = (DIAL_SIZE - DIAL_STROKE) / 2 - 6;
+  const circumference = 2 * Math.PI * radius;
+  const ratio = studyMinutes / ONE_HOUR_MINUTES;
+  const knobAngle = ratio * 2 * Math.PI - Math.PI / 2;
 
-  const handlePointerDown = (event: ReactPointerEvent<HTMLSpanElement>) => {
-    event.preventDefault();
-    setIsDragging(true);
+  const getMinutesFromPointer = (clientX: number, clientY: number) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const dx = clientX - (rect.left + rect.width / 2);
+    const dy = clientY - (rect.top + rect.height / 2);
+    if (dx === 0 && dy === 0) return null;
+    const degree = (Math.atan2(dy, dx) * 180) / Math.PI;
+    return (((degree + 450) % 360) / 360) * ONE_HOUR_MINUTES;
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
     const minutes = getMinutesFromPointer(event.clientX, event.clientY);
-    if (minutes !== null) {
-      onChangeStudyMinutes(minutes);
-    }
+    if (minutes !== null) onChange(clampDialFocusMinutes(minutes));
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const minutes = getMinutesFromPointer(event.clientX, event.clientY);
+    if (minutes === null) return;
+    if (Math.abs(minutes - studyMinutes) > ONE_HOUR_MINUTES / 2) return;
+    onChange(clampDialFocusMinutes(minutes));
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5 }[
+      event.key
+    ];
+    if (!step) return;
+    event.preventDefault();
+    onChange(clampDialFocusMinutes(studyMinutes + step));
   };
 
   return (
     <div
       ref={containerRef}
-      className="relative flex items-center justify-center rounded-full"
-      style={{ width: size, height: size }}
+      role="slider"
+      tabIndex={0}
+      aria-label="집중 시간"
+      aria-valuemin={MIN_FOCUS_MINUTES}
+      aria-valuemax={ONE_HOUR_MINUTES}
+      aria-valuenow={studyMinutes}
+      aria-valuetext={`집중 ${studyMinutes}분, 휴식 ${ONE_HOUR_MINUTES - studyMinutes}분`}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onKeyDown={handleKeyDown}
+      className="group/dial relative flex shrink-0 cursor-pointer touch-none select-none items-center justify-center rounded-full outline-none"
+      style={{ width: DIAL_SIZE, height: DIAL_SIZE }}
     >
       <svg
-        width={size * 0.9}
-        height={size * 0.9}
-        viewBox={`0 0 ${size} ${size}`}
-        className="rotate-[-90deg]"
+        aria-hidden
+        width={DIAL_SIZE}
+        height={DIAL_SIZE}
+        fill="none"
+        strokeWidth={DIAL_STROKE}
       >
         <circle
-          cx={size / 2}
-          cy={size / 2}
+          cx={center}
+          cy={center}
           r={radius}
-          stroke="#2A2E36"
-          strokeWidth={strokeWidth}
-          fill="none"
+          stroke="var(--color-green-normal)"
+          strokeDasharray={`${circumference * (1 - ratio)} ${circumference}`}
+          transform={`rotate(${ratio * 360 - 90} ${center} ${center})`}
         />
         <circle
-          cx={size / 2}
-          cy={size / 2}
+          cx={center}
+          cy={center}
           r={radius}
-          stroke="#A9443E"
-          strokeWidth={strokeWidth}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${visibleLen} ${circumference}`}
+          stroke="var(--color-tomato)"
+          strokeDasharray={`${circumference * ratio} ${circumference}`}
+          transform={`rotate(-90 ${center} ${center})`}
         />
       </svg>
 
       <span
-        onPointerDown={handlePointerDown}
-        className="absolute w-3 h-3 bg-white rounded-full cursor-pointer"
+        aria-hidden
+        className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md transition-shadow group-hover/dial:ring-4 group-hover/dial:ring-white/25 group-focus-visible/dial:ring-4 group-focus-visible/dial:ring-white/50"
         style={{
-          left: knobX,
-          top: knobY,
-          transform: "translate(-50%, -50%)",
+          left: center + radius * Math.cos(knobAngle),
+          top: center + radius * Math.sin(knobAngle),
         }}
       />
 
-      <div className="absolute flex flex-col items-center">
-        <div className="flex items-end gap-1 leading-none">
-          <span className="text-[32px] font-semibold text-white">
-            {studyMinutes}
-          </span>
-          <span className="text-sm text-white mb-[2px]">분</span>
-        </div>
-        <span className="mt-1 text-xs text-gray-300">
-          쉬는시간 {breakMinutes}분
+      <div className="pointer-events-none absolute flex flex-col items-center">
+        <span className="text-bodySm text-white/55">집중</span>
+        <span className="text-[30px] font-semibold leading-tight tabular-nums text-white">
+          {studyMinutes}분
+        </span>
+        <span className="text-bodySm text-green-normal">
+          휴식 {ONE_HOUR_MINUTES - studyMinutes}분
         </span>
       </div>
     </div>
@@ -168,167 +146,113 @@ function PomodoroPreview({
 }
 
 export default function PomodoroModal({
-  open,
   onClose,
   onStart,
-  onPause,
-  onResume,
-  onStop,
   status,
   isStarting = false,
-  isPausing = false,
-  isResuming = false,
-  isStopping = false,
   initialStudyMinutes = 45,
   initialRepeat = 1,
 }: PomodoroModalProps) {
-  const isBreak = status === "BREAK";
-  const canPause = status === "RUNNING";
-  const canResume = status === "PAUSED" && !isResuming;
-  const canStop = status === "RUNNING" || status === "PAUSED" || isBreak;
-  const canStart = !isBreak;
-
   const [studyMinutes, setStudyMinutes] = useState(
     clampDialFocusMinutes(initialStudyMinutes),
   );
   const [repeat, setRepeat] = useState(clampTotalRounds(initialRepeat));
-  const [enabled, setEnabled] = useState(true);
 
-  if (!open) return null;
-
-  const handleChangeRepeat = (delta: number) => {
-    setRepeat((prev) => clampTotalRounds(prev + delta));
-  };
-
-  const handlePause = () => {
-    if (!canPause) return;
-    onPause?.();
-  };
-
-  const handleResume = () => {
-    if (!canResume) return;
-    onResume?.();
-  };
-
-  const handleStop = () => {
-    if (!canStop) return;
-    onStop?.();
-  };
-
-  const handleStart = () => {
-    if (!canStart) return;
-    if (!enabled) {
-      onClose?.();
-      return;
-    }
-    onStart?.({
-      focusMinutes: clampFocusMinutes(studyMinutes),
-      totalRounds: clampTotalRounds(repeat),
-    });
-    onClose?.();
-  };
+  const isBreak = status === "BREAK";
+  const isInProgress = status === "RUNNING" || status === "PAUSED";
+  const stepButtonClass =
+    "grid h-9 w-9 cursor-pointer place-items-center rounded-full bg-white/[0.07] text-white/80 outline-none transition hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 disabled:cursor-not-allowed disabled:opacity-35";
 
   return (
     <div
-      className="absolute z-50 -translate-x-1/2 left-1/2"
+      role="dialog"
+      aria-label="뽀모도로 설정"
+      className="absolute left-1/2 z-50 -translate-x-1/2"
       style={{ bottom: "calc(100% + 20px)" }}
     >
-      <div
-        className="
-          relative
-          w-[400px]
-          bg-gray-dark/100
-          rounded-2xl
-          px-6 pt-4 pb-7
-          shadow-xl
-          text-white
-          flex flex-col gap-4
-        "
-      >
+      <div className="relative flex w-[400px] max-w-[calc(100vw-3rem)] flex-col gap-5 rounded-2xl bg-gray-dark ring-1 ring-inset ring-white/[0.06] px-6 pb-6 pt-5 text-white shadow-xl">
         <div
-          className="absolute w-8 h-8 rotate-45 -translate-x-1/2 rounded-md left-1/2 -bottom-2 bg-inherit"
+          aria-hidden
+          className="absolute -bottom-2 left-1/2 h-8 w-8 -translate-x-1/2 rotate-45 rounded-md bg-inherit"
         />
 
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-sm font-semibold">뽀모도로 설정</span>
-          <div
-            className={`pomodoro-toggle ${!enabled ? "pomodoro-toggle--off" : ""}`}
-          >
-            <ToggleBtn checked={enabled} onChange={setEnabled} />
+        <div>
+          <div className="flex items-center justify-between">
+            <span className="text-bodyLg font-semibold">뽀모도로</span>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="닫기"
+              className="-mr-1.5 grid h-8 w-8 cursor-pointer place-items-center rounded-full text-white/50 transition hover:bg-white/10 hover:text-white"
+            >
+              <X size={18} strokeWidth={1.75} />
+            </button>
           </div>
+          <p className="mt-1 break-keep text-bodyMd text-white/55">
+            집중과 휴식을 번갈아 반복해요. 방 사람들과 타이머를 함께 봐요.
+          </p>
         </div>
 
-        <div className="flex items-center gap-6">
-          <div className="flex flex-col items-center gap-2">
-            <PomodoroPreview
-              studyMinutes={studyMinutes}
-              onChangeStudyMinutes={setStudyMinutes}
-            />
-          </div>
+        <div className="flex items-center justify-between gap-6">
+          <PomodoroDial
+            studyMinutes={studyMinutes}
+            onChange={setStudyMinutes}
+          />
 
-          <div className="flex flex-col flex-1 gap-3">
-            <div className="flex flex-col items-center gap-1">
-              <span className="text-white text-bodyMd">반복 횟수</span>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleChangeRepeat(-1)}
-                  className="flex items-center justify-center leading-none rounded-full text-h3 w-7 h-7"
-                >
-                  -
-                </button>
-                <div className="flex items-center justify-center w-10 h-10 text-h3 font-semibold bg-[#2B2B2B] rounded-lg">
-                  {repeat}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleChangeRepeat(1)}
-                  className="flex items-center justify-center leading-none rounded-full text-h3 w-7 h-7"
-                >
-                  +
-                </button>
-              </div>
+          <div className="flex flex-1 flex-col items-center gap-2">
+            <span className="text-bodySm text-white/55">반복 횟수</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="반복 횟수 줄이기"
+                disabled={repeat <= 1}
+                onClick={() => setRepeat((prev) => clampTotalRounds(prev - 1))}
+                className={stepButtonClass}
+              >
+                <Minus size={18} strokeWidth={1.75} />
+              </button>
+              <span
+                aria-live="polite"
+                className="w-12 text-center text-[24px] font-semibold tabular-nums"
+              >
+                {repeat}번
+              </span>
+              <button
+                type="button"
+                aria-label="반복 횟수 늘리기"
+                disabled={repeat >= MAX_ROUNDS}
+                onClick={() => setRepeat((prev) => clampTotalRounds(prev + 1))}
+                className={stepButtonClass}
+              >
+                <Plus size={18} strokeWidth={1.75} />
+              </button>
             </div>
+            <span className="text-bodySm text-white/55">
+              총 {repeat}시간
+            </span>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 mt-2">
-          <button
-            type="button"
-            onClick={handlePause}
-            disabled={!canPause || isPausing}
-            className="flex items-center justify-center gap-2 py-2 text-sm transition-colors bg-[#2C2C2C] rounded-lg hover:bg-black/80 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Pause size={14} fill="currentColor" />
-            <span>일시정지</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleResume}
-            disabled={!canResume || isResuming}
-            className="flex items-center justify-center gap-2 py-2 text-sm transition-colors bg-[#2C2C2C] rounded-lg hover:bg-black/80 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Play size={14} fill="currentColor" stroke="none" />
-            <span>재개</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleStop}
-            disabled={!canStop || isStopping}
-            className="flex items-center justify-center gap-2 py-2 text-sm transition-colors bg-[#2C2C2C] rounded-lg hover:bg-black/80 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Square size={14} fill="currentColor" />
-            <span>정지</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleStart}
-            disabled={!canStart || isStarting}
-            className="flex items-center justify-center gap-2 py-2 text-sm transition-colors bg-[#2C2C2C] rounded-lg hover:bg-black/80 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Play size={14} fill="currentColor" stroke="none" />
-            <span>시작하기</span>
-          </button>
-        </div>
+
+        <button
+          type="button"
+          onClick={() =>
+            onStart({
+              focusMinutes: clampFocusMinutes(studyMinutes),
+              totalRounds: clampTotalRounds(repeat),
+            })
+          }
+          disabled={isBreak || isStarting}
+          className="relative flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-green-semidark font-semibold transition hover:brightness-115 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/50"
+        >
+          {isBreak ? (
+            "쉬는 시간에는 다시 시작할 수 없어요"
+          ) : (
+            <>
+              <Play size={16} fill="currentColor" />
+              {isInProgress ? "이 설정으로 처음부터 다시 시작" : "시작하기"}
+            </>
+          )}
+        </button>
       </div>
     </div>
   );

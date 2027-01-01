@@ -1,36 +1,70 @@
-import { type InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 
 type FormInputProps = {
-  className?: string;
   label: string;
-  /** sm: 짧은 높이·작은 글자 (예: 날짜) */
-  inputSize?: "md" | "sm";
+  hint?: ReactNode;
+  hintTone?: "default" | "success" | "error";
+  showCount?: boolean;
+  trailing?: ReactNode;
+  className?: string;
+  ref?: Ref<HTMLInputElement>;
 } & InputHTMLAttributes<HTMLInputElement>;
 
+const hintClasses = {
+  default: "text-white/45",
+  success: "text-green-normal",
+  error: "text-[#f0a09b]",
+};
+
 export function FormInput({
-  className,
-  label = "",
-  inputSize = "md",
+  label,
+  hint,
+  hintTone = "default",
+  showCount = false,
+  trailing,
+  className = "",
   ...props
 }: FormInputProps) {
-  const sizeClass =
-    inputSize === "sm"
-      ? "h-9 px-3 text-xs leading-normal"
-      : "h-12 px-4";
+  const id = useId();
+  const hintId = `${id}-hint`;
 
   return (
-    <div>
-      <label
-        className={`mb-2 block font-medium text-[#D6FDE5] ${
-          inputSize === "sm" ? "text-xs" : "text-sm"
+    <div className="min-w-0">
+      <div className="mb-2 flex items-center justify-between text-[13px]">
+        <label htmlFor={id} className="font-medium text-white/70">
+          {label}
+        </label>
+        {showCount && props.maxLength && (
+          <span className="tabular-nums text-white/30">
+            {String(props.value ?? "").length}/{props.maxLength}
+          </span>
+        )}
+      </div>
+      <div
+        className={`flex h-12 items-center rounded-xl bg-white/[0.06] ring-1 ring-inset transition focus-within:bg-white/[0.09] ${
+          hintTone === "error"
+            ? "ring-[#f0a09b]/60"
+            : "ring-white/[0.05] focus-within:ring-green-normal/60"
         }`}
       >
-        {label}
-      </label>
-      <input
-        className={`w-full rounded-lg bg-white text-gray-900 outline-none ${sizeClass} ${className ?? ""}`}
-        {...props}
-      />
+        <input
+          id={id}
+          aria-describedby={hint ? hintId : undefined}
+          aria-invalid={hintTone === "error" || undefined}
+          className={`h-full min-w-0 flex-1 bg-transparent px-4 text-base text-white outline-none [color-scheme:dark] placeholder:text-white/30 disabled:opacity-50 sm:text-[15px] ${className}`}
+          {...props}
+        />
+        {trailing}
+      </div>
+      {hint && (
+        <p
+          id={hintId}
+          role={hintTone === "default" ? undefined : "status"}
+          className={`mt-2 break-keep text-[13px] leading-snug ${hintClasses[hintTone]}`}
+        >
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

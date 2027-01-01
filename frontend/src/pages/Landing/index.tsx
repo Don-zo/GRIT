@@ -20,7 +20,16 @@ const LandingPage = () => {
       );
       if (sections.length === 0) return;
 
-      const offsets = sections.map((section) => section.offsetTop);
+      const fitsViewport = sections.every(
+        (section) => section.offsetHeight <= window.innerHeight + 1,
+      );
+      if (!fitsViewport) return;
+
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const offsets = sections.map((section) =>
+        Math.min(section.offsetTop, maxScroll),
+      );
       const currentScroll = window.scrollY;
 
       // 히어로 섹션(첫 스냅 지점 이전)에서는 자유 스크롤만 허용한다.
@@ -37,7 +46,7 @@ const LandingPage = () => {
       if (nextIndex < 0) return;
 
       event.preventDefault();
-      if (nextIndex > offsets.length - 1 || offsets[nextIndex] === currentScroll) return;
+      if (nextIndex > offsets.length - 1 || Math.abs(offsets[nextIndex] - currentScroll) < 2) return;
 
       isAnimatingRef.current = true;
       window.scrollTo({ top: offsets[nextIndex], behavior: "smooth" });

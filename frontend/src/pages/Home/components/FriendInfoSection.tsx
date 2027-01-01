@@ -42,23 +42,23 @@ export default function FriendInfoSection({ friend }: { friend: FriendDetail }) 
       transition={{ duration: reduceMotion ? 0 : 0.28, ease: "easeInOut" }}
       className="scroll-mb-4 overflow-hidden text-white"
     >
-      <div className="mt-8 flex flex-col-reverse rounded-2xl bg-home-card lg:flex-row lg:gap-4">
-        <AchievementCard
+      <div className="mt-8 rounded-2xl bg-home-card surface-lit">
+        <WeeklyStudyGoalCard
           embedded
-          title={`${friend.nickname}의 오늘의 달성도`}
-          data={data?.achievement}
-          isLoading={isLoading}
+          title={`${friend.nickname}의 이번 주 목표 공부 시간`}
+          goal={friend.weeklyStudyTimeGoal}
+          studyTime={data?.studyTime}
           isError={isError}
         />
-        <div className="flex w-full flex-col lg:w-1/2">
-          <ProfileCard member={friend} />
-          <WeeklyStudyGoalCard
+        <div className="flex flex-col-reverse lg:flex-row lg:gap-4">
+          <AchievementCard
             embedded
-            title={`${friend.nickname}의 이번 주 목표 공부시간`}
-            goal={friend.weeklyStudyTimeGoal}
-            studyTime={data?.studyTime}
+            title={`${friend.nickname}의 오늘의 달성도`}
+            data={data?.achievement}
+            isLoading={isLoading}
             isError={isError}
           />
+          <ProfileCard member={friend} />
         </div>
       </div>
     </motion.section>

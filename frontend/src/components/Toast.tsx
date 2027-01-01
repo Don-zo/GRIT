@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, X } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 
 export type ToastPayload = {
   key: number;
@@ -22,7 +22,7 @@ export default function Toast({ toast, onClear }: ToastProps) {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-toast)] flex justify-center px-4 pb-8 md:pb-10"
+      className="pointer-events-none fixed inset-x-0 top-20 z-[var(--z-toast)] flex justify-center px-4 md:top-24"
       aria-live={toast?.variant === "error" ? "assertive" : "polite"}
     >
       <AnimatePresence mode="wait">
@@ -30,45 +30,29 @@ export default function Toast({ toast, onClear }: ToastProps) {
           <motion.div
             key={toast.key}
             role={toast.variant === "error" ? "alert" : "status"}
-            initial={{ opacity: 0, y: 10, scale: 0.98 }}
+            initial={{ opacity: 0, y: -14, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.98 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-[min(100%,20rem)] rounded-xl border border-white/[0.09] bg-[#2B2F36]/92 px-3.5 py-2.5 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.55)] backdrop-blur-md"
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="flex max-w-[min(100%,26rem)] items-center gap-2.5 rounded-3xl bg-[#31353f]/90 py-2 pl-2 pr-5 text-white shadow-[0_16px_44px_-10px_rgba(0,0,0,0.55)] ring-1 ring-inset ring-white/10 backdrop-blur-xl"
           >
-            <div className="flex items-center gap-2.5">
-              <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                  toast.variant === "success"
-                    ? "bg-[#82C397]/18 text-[#82C397]"
-                    : "bg-tomato/18 text-[#e8a8a6]"
-                }`}
-                aria-hidden
-              >
-                {toast.variant === "success" ? (
-                  <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-                ) : (
-                  <X className="h-3.5 w-3.5" strokeWidth={2.5} />
-                )}
-              </span>
-              <span
-                className={`min-w-0 flex-1 text-left text-[13px] font-medium leading-snug tracking-tight ${
-                  toast.variant === "success"
-                    ? "text-[#D6FDE5]/90"
-                    : "text-[#f0d6d5]/95"
-                }`}
-              >
-                {toast.text}
-              </span>
-            </div>
             <span
-              className={`mx-auto mt-2.5 block h-px w-8 rounded-full ${
+              className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${
                 toast.variant === "success"
-                  ? "bg-[#82C397]/35"
-                  : "bg-tomato/40"
+                  ? "bg-green-normal text-green-darkest"
+                  : "bg-tomato text-white"
               }`}
               aria-hidden
-            />
+            >
+              {toast.variant === "success" ? (
+                <Check size={15} strokeWidth={2.75} />
+              ) : (
+                <TriangleAlert size={14} strokeWidth={2.25} />
+              )}
+            </span>
+            <span className="min-w-0 break-keep text-bodyMd font-medium leading-snug">
+              {toast.text}
+            </span>
           </motion.div>
         ) : null}
       </AnimatePresence>

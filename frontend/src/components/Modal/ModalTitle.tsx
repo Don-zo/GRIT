@@ -1,39 +1,27 @@
 import type { ReactNode } from "react";
+import { useModalContext } from "./index";
 
 type ModalTitleProps = {
-  size?: "sm" | "lg";
-  className?: string;
-  children?: ReactNode;
+  children: ReactNode;
+  description?: ReactNode;
 };
 
-export function ModalTitle({
-  size = "sm",
-  className = "",
-  children,
-}: ModalTitleProps) {
-  const sizeClasses = {
-    sm: "text-2xl",
-    lg: "mt-4 text-4xl",
-  };
-
-  const brandClasses = `font-extrabold tracking-wide text-[#82C397] ${sizeClasses[size]} ${className}`;
-
-  if (children) {
-    return (
-      <>
-        <p aria-hidden="true" className={brandClasses}>
-          GRIT
-        </p>
-        <h2 id="modal-title" className="mt-2 text-sm font-medium text-green-light">
-          {children}
-        </h2>
-      </>
-    );
-  }
+export function ModalTitle({ children, description }: ModalTitleProps) {
+  const { titleId } = useModalContext();
 
   return (
-    <h1 id="modal-title" className={brandClasses}>
-      GRIT
-    </h1>
+    <>
+      <h2
+        id={titleId}
+        className="break-keep text-[22px] font-semibold leading-tight tracking-tight"
+      >
+        {children}
+      </h2>
+      {description && (
+        <p className="mt-2 break-keep text-bodyMd leading-relaxed opacity-60">
+          {description}
+        </p>
+      )}
+    </>
   );
 }

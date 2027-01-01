@@ -5,10 +5,6 @@ export type StudyGoalParts = {
 
 const HH_MM_PATTERN = /^(\d{1,2}):(\d{2})$/;
 
-export function normalizeStudyGoalMinutes(minutes: number): number {
-  return Math.min(55, Math.max(0, Math.round(minutes / 5) * 5));
-}
-
 export function parseStudyGoal(
   value: string | null | undefined,
 ): StudyGoalParts {
@@ -74,11 +70,4 @@ export function formatStudyGoalDisplay(
 ): string {
   const { hours, minutes } = parseStudyGoal(value);
   return formatStudyGoal(hours, minutes) || value?.trim() || "미설정";
-}
-
-export function formatStudyGoalAsClock(
-  value: string | null | undefined,
-): string {
-  const { hours, minutes } = parseStudyGoal(value);
-  return `${hours}:${String(minutes).padStart(2, "0")}:00`;
 }

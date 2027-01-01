@@ -38,7 +38,7 @@ export default function StatusLabel({
         left: `calc(1rem + ${offsetX})`,
         maxWidth: `calc(100% - 2rem - ${offsetX})`,
       }}
-      className="group absolute top-4 grid grid-cols-[2rem_0fr] items-center overflow-hidden rounded-full bg-gray-dark text-white transition-[grid-template-columns] duration-300 ease-out hover:grid-cols-[2rem_1fr] focus-visible:grid-cols-[2rem_1fr] motion-reduce:transition-none"
+      className="group absolute top-4 grid grid-cols-[2rem_0fr] items-center overflow-hidden rounded-full bg-gray-darkest/60 text-white backdrop-blur-md transition-[grid-template-columns] duration-300 ease-out hover:grid-cols-[2rem_1fr] focus-visible:grid-cols-[2rem_1fr] motion-reduce:transition-none"
     >
       <span className="grid size-8 place-items-center">
         <Icon aria-hidden className="size-4.5" strokeWidth={1.5} />

@@ -3,7 +3,112 @@
 @import "./styles/tokens.css" layer(theme);
 @import "./styles/fonts.css" layer(theme);
 
+@utility surface-lit {
+  background-image: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.035),
+    transparent 60%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    inset 0 0 0 1px rgb(255 255 255 / 0.03);
+}
+
+@utility scroll-on-light {
+  --scrollbar-thumb: rgb(24 49 41 / 0.2);
+  --scrollbar-thumb-hover: rgb(62 115 88 / 0.6);
+}
+
+@utility scroll-edge-x {
+  --scrollbar-size: 4px;
+  --scrollbar-inset: 0px;
+  --scrollbar-thumb: transparent;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--scroll-fade-start),
+    black calc(100% - var(--scroll-fade-end)),
+    transparent
+  );
+  animation-name: scroll-fade-start, scroll-fade-end;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self x);
+  animation-range:
+    0 32px,
+    calc(100% - 32px) 100%;
+
+  &:hover {
+    --scrollbar-thumb: rgb(255 255 255 / 0.25);
+  }
+}
+
+@utility scroll-edge-y {
+  --scrollbar-size: 4px;
+  --scrollbar-inset: 0px;
+  --scrollbar-thumb: transparent;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--scroll-fade-start),
+    black calc(100% - var(--scroll-fade-end)),
+    transparent
+  );
+  animation-name: scroll-fade-start, scroll-fade-end;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self y);
+  animation-range:
+    0 32px,
+    calc(100% - 32px) 100%;
+
+  &:hover {
+    --scrollbar-thumb: rgb(255 255 255 / 0.25);
+  }
+}
+
+@keyframes scroll-fade-start {
+  from {
+    --scroll-fade-start: 0px;
+  }
+  to {
+    --scroll-fade-start: 32px;
+  }
+}
+
+@keyframes scroll-fade-end {
+  from {
+    --scroll-fade-end: 32px;
+  }
+  to {
+    --scroll-fade-end: 0px;
+  }
+}
+
+@property --scroll-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --scroll-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+:root {
+  --scrollbar-size: 10px;
+  --scrollbar-inset: 3px;
+  --scrollbar-thumb: rgb(255 255 255 / 0.16);
+  --scrollbar-thumb-hover: rgb(130 195 151 / 0.6);
+}
+
 html:has(.landing-page-background) {
+  --scrollbar-thumb: rgb(24 49 41 / 0.2);
+  --scrollbar-thumb-hover: rgb(62 115 88 / 0.6);
   scrollbar-gutter: stable;
 }
 
@@ -12,6 +117,50 @@ body {
   overflow-x: hidden;
   background-color: var(--color-gray-darkest);
   font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif;
+}
+
+@layer base {
+  @media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: var(--scrollbar-size);
+      height: var(--scrollbar-size);
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      min-height: 40px;
+      min-width: 40px;
+      border: var(--scrollbar-inset) solid transparent;
+      border-radius: 999px;
+      background-color: var(--scrollbar-thumb);
+      background-clip: padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background-color: var(--scrollbar-thumb-hover);
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+  }
+
+  :where(a, button, [role="slider"], [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--color-green-normal);
+    outline-offset: 2px;
+  }
+}
+
+html:has(.landing-page-background) {
+  background-color: #eef0ee;
 }
 
 .landing-page-background {
@@ -51,6 +200,26 @@ body {
 
 .hero-window-enter {
   animation-delay: 1200ms;
+}
+
+.hero-float {
+  animation: hero-float 7s ease-in-out infinite alternate;
+}
+
+@keyframes hero-float {
+  from {
+    transform: translateY(-7px) rotate(var(--hero-tilt, 0deg));
+  }
+  to {
+    transform: translateY(7px) rotate(var(--hero-tilt, 0deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-float {
+    animation: none;
+    transform: rotate(var(--hero-tilt, 0deg));
+  }
 }
 
 @keyframes landing-fade-up {
@@ -141,19 +310,3 @@ body {
   border-bottom-left-radius: 0;
 }
 
-.pomodoro-toggle {
-  display: inline-flex;
-}
-
-.pomodoro-toggle button {
-  height: 28px;
-  width: 52px;
-}
-
-.pomodoro-toggle--off button {
-  background-color: #c9c9c9 !important;
-}
-
-.background-blur-toggle--off button {
-  background-color: #c9c9c9 !important;
-}

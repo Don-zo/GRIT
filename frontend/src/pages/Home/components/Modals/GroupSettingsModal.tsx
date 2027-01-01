@@ -5,8 +5,10 @@ import { useToastContext } from "@/contexts/ToastContext";
 import Modal from "@/components/Modal";
 import { groupApi } from "@/apis/domains/group/api";
 import { fileApi } from "@/apis/domains/file/api";
-import { ImageUploader } from "@/components/ImageUploader";
+import ActionButton from "@/components/ActionButton";
+import ConfirmModal from "@/components/ConfirmModal";
 import { QUERY_KEYS } from "@/apis/constants/queryKeys";
+import GroupCoverField from "./GroupCoverField";
 
 type GroupSettingsModalProps = {
   open: boolean;
@@ -28,6 +30,7 @@ export default function GroupSettingsModal({
   const [groupName, setGroupName] = useState(initialName);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [isImageRemoved, setIsImageRemoved] = useState(false);
+  const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
 
   const { notify } = useToastContext();
   const session = useContext(RoomSessionContext);
@@ -57,7 +60,7 @@ export default function GroupSettingsModal({
 
   const queryClient = useQueryClient();
 
-  const { mutateAsync: updateGroup, isPending: isGroupInfoSaving } =
+  const { mutate: updateGroup, isPending: isGroupInfoSaving } =
     useMutation({
       mutationFn: async () => {
         const trimmedGroupName = groupName.trim();
@@ -88,24 +91,20 @@ export default function GroupSettingsModal({
           queryKey: QUERY_KEYS.groups.my,
         });
         handleClose();
-        notify("그룹 정보가 수정되었습니다", "success");
+        notify("그룹 정보를 저장했어요.");
       },
 
       onError: (error) => {
         console.error("그룹 정보 수정 실패:", error);
-        notify("그룹 정보 수정에 실패했습니다. 다시 시도해주세요", "error");
+        notify("그룹 정보를 저장하지 못했어요. 다시 시도해 주세요.", "error");
       },
     });
 
-  const handleSave = async () => {
-    if (!groupName.trim()) {
-      notify("그룹 이름을 입력해주세요", "error");
-      return;
-    }
-    await updateGroup();
+  const handleSave = () => {
+    if (groupName.trim() && !isGroupInfoSaving) updateGroup();
   };
 
-  const { mutateAsync: signoutGroup, isPending: isGroupSignoutPending } =
+  const { mutate: signoutGroup, isPending: isGroupSignoutPending } =
     useMutation({
       mutationFn: async () => {
         await groupApi.signout(groupCode);
@@ -116,79 +115,68 @@ export default function GroupSettingsModal({
         await queryClient.invalidateQueries({
           queryKey: QUERY_KEYS.groups.detail(groupCode),
         });
+        setIsLeaveConfirmOpen(false);
         handleClose();
+        notify("그룹에서 나왔어요.");
       },
       onError: (error) => {
         console.error("그룹 탈퇴 실패:", error);
+        notify("그룹에서 나가지 못했어요. 다시 시도해 주세요.", "error");
       },
     });
 
-  const handleSignoutGroup = async () => {
-    const ok = window.confirm("정말 이 그룹에서 탈퇴하시겠어요?");
-    if (!ok) return;
-    await signoutGroup();
-  };
-
   return (
-    <Modal isOpen={open} onClose={handleClose}>
-      <Modal.Overlay />
-      <Modal.Content>
-        <div onClick={(e) => e.stopPropagation()}>
+    <>
+      <Modal isOpen={open} onClose={handleClose}>
+        <Modal.Overlay />
+        <Modal.Content className="w-[420px]">
           <Modal.CloseButton />
-
-          <Modal.Header className="flex flex-col items-center">
-            <Modal.Title />
+          <Modal.Header>
+            <Modal.Title>그룹 설정</Modal.Title>
           </Modal.Header>
-
-          <Modal.Body className="flex flex-col items-center pb-6">
-            <ImageUploader
-              size={140}
+          <Modal.Body>
+            <GroupCoverField
+              name={groupName}
               initialImage={baseGroupImage}
+              disabled={isGroupInfoSaving}
+              onNameChange={setGroupName}
               onImageChange={(file) => {
                 setImageFile(file);
                 setIsImageRemoved(file === null);
               }}
+              onSubmit={handleSave}
             />
-
-            <div className="mx-auto mt-6 w-full max-w-[320px]">
-              <label className="mb-2 block text-sm font-medium text-[#D6FDE5]">
-                그룹 이름
-              </label>
-
-              <input
-                type="text"
-                value={groupName}
-                onChange={(e) => setGroupName(e.target.value)}
-                className="h-12 w-full rounded-lg bg-white px-4 text-sm text-gray-900 outline-none"
-                placeholder="그룹 이름을 입력하세요"
-              />
-
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  disabled={isGroupInfoSaving || isGroupSignoutPending}
-                  className="h-12 w-full rounded-lg bg-[#3E7358] text-sm font-semibold text-[#EDFFF4] hover:bg-emerald-800 transition disabled:opacity-50"
-                >
-                  {isGroupInfoSaving ? "저장 중..." : "그룹 정보 저장하기"}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSignoutGroup}
-                  disabled={isGroupInfoSaving || isGroupSignoutPending}
-                  className="h-12 w-full rounded-lg bg-red-600 text-sm font-semibold text-white hover:bg-red-700 transition disabled:opacity-50"
-                >
-                  {isGroupSignoutPending ? "탈퇴 중..." : "탈퇴하기"}
-                </button>
-              </div>
-
-              <p className="mt-4 text-center text-sm font-medium text-[#D6FDE5]">
-                그룹에 참여 가능한 인원은 최대 6명입니다.
-              </p>
-            </div>
           </Modal.Body>
-        </div>
-      </Modal.Content>
-    </Modal>
+          <Modal.Footer className="flex-col !gap-1 !pb-4">
+            <ActionButton
+              className="w-full"
+              onClick={handleSave}
+              disabled={!groupName.trim()}
+              isPending={isGroupInfoSaving}
+            >
+              저장하기
+            </ActionButton>
+            <button
+              type="button"
+              onClick={() => setIsLeaveConfirmOpen(true)}
+              disabled={isGroupInfoSaving}
+              className="h-11 cursor-pointer rounded-xl text-bodyMd text-white/45 outline-none transition-colors hover:text-[#f0a09b] focus-visible:text-[#f0a09b] disabled:opacity-50"
+            >
+              그룹 탈퇴하기
+            </button>
+          </Modal.Footer>
+        </Modal.Content>
+      </Modal>
+      <ConfirmModal
+        open={open && isLeaveConfirmOpen}
+        title={`${baseGroupName}에서 탈퇴할까요?`}
+        description="내 그룹 목록에서 사라져요. 다시 들어오려면 초대 코드가 필요해요."
+        confirmLabel="탈퇴하기"
+        tone="danger"
+        isPending={isGroupSignoutPending}
+        onConfirm={() => signoutGroup()}
+        onCancel={() => setIsLeaveConfirmOpen(false)}
+      />
+    </>
   );
 }

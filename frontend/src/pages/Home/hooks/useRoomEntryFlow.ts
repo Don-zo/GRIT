@@ -119,7 +119,7 @@ export function useRoomEntryFlow(options?: {
       if (session) return session.groupCode === groupCode ? "allow" : "confirm";
 
       if (isActiveInLiveKitRoom(groupCode)) {
-        notify("이미 참여 중인 방입니다.", "error");
+        notify("이미 참여 중인 방이에요.", "error");
         return "block";
       }
 
@@ -135,17 +135,17 @@ export function useRoomEntryFlow(options?: {
         console.error("다른 방 참여 여부 조회 실패", error);
 
         if (isAxiosError(error) && error.response?.status === 403) {
-          notify("해당 그룹에 참여하지 않은 사용자입니다.", "error");
+          notify("이 그룹의 멤버만 들어갈 수 있어요.", "error");
           return "block";
         }
 
         if (isAxiosError(error) && error.response?.status === 404) {
-          notify("존재하지 않는 그룹입니다.", "error");
+          notify("그룹을 찾을 수 없어요.", "error");
           return "block";
         }
 
         notify(
-          "방 참여 상태를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.",
+          "방 참여 상태를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
           "error",
         );
         return "block";
@@ -190,7 +190,7 @@ export function useRoomEntryFlow(options?: {
 
     try {
       if (isActiveInLiveKitRoom(targetGroupCode)) {
-        notify("이미 참여 중인 방입니다.", "error");
+        notify("이미 참여 중인 방이에요.", "error");
         closeModal();
         return;
       }
@@ -211,7 +211,7 @@ export function useRoomEntryFlow(options?: {
 
       // 확인 직 후에도 같은 방 중복만 강하게 막고, 서버 지연은 forceEnter로 통과
       if (isActiveInLiveKitRoom(targetGroupCode)) {
-        notify("이미 참여 중인 방입니다.", "error");
+        notify("이미 참여 중인 방이에요.", "error");
         return;
       }
 
@@ -228,7 +228,7 @@ export function useRoomEntryFlow(options?: {
       goToRoom(targetGroupCode, { forceEnterAfterLeave: true });
     } catch (error) {
       console.error("기존 방 나가기 후 입장 실패", error);
-      notify("방 이동에 실패했습니다. 다시 시도해주세요.", "error");
+      notify("방을 옮기지 못했어요. 다시 시도해 주세요.", "error");
     } finally {
       entryLockRef.current = false;
       setIsPending(false);

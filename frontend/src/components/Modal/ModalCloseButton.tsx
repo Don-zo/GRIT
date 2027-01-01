@@ -12,9 +12,9 @@ export function ModalCloseButton({ className = "" }: ModalCloseButtonProps) {
       type="button"
       onClick={onClose}
       aria-label="닫기"
-      className={`cursor-pointer absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white focus:outline-none  ${className}`}
+      className={`absolute right-4 top-4 z-10 grid h-9 w-9 cursor-pointer place-items-center rounded-full opacity-50 outline-none transition hover:bg-current/10 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-green-normal sm:right-5 sm:top-5 ${className}`}
     >
-      <X />
+      <X size={20} strokeWidth={1.75} />
     </button>
   );
 }

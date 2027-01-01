@@ -13,9 +13,9 @@ const providerConfig = {
   google: {
     icon: GoogleIcon,
     text: "Google로 시작하기",
-    bgColor: "bg-[#ffffff]",
-    textColor: "text-gray-700",
-    hoverEffect: "hover:bg-gray-50",
+    bgColor: "bg-[#ffffff] shadow-[0_1px_2px_rgba(28,30,39,0.08),0_12px_32px_-12px_rgba(28,30,39,0.2)]",
+    textColor: "text-gray-darkest",
+    hoverEffect: "hover:-translate-y-0.5",
     border: "border border-none",
   },
   naver: {
@@ -46,12 +46,12 @@ export default function SocialLoginButton({
     <button
       type="button"
       onClick={onClick}
-      className={`w-72 h-11 rounded-md flex items-center justify-center text-sm transition ${config.bgColor} ${config.textColor} ${config.hoverEffect} ${config.border} relative cursor-pointer`}
+      className={`w-full h-13 rounded-xl flex items-center justify-center text-[15px] font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-green-normal ${config.bgColor} ${config.textColor} ${config.hoverEffect} ${config.border} relative cursor-pointer`}
     >
       <img
         src={config.icon}
-        alt={provider}
-        className="w-6 h-6 absolute left-4"
+        alt=""
+        className="w-5 h-5 absolute left-5"
       />
       <span className="absolute left-0 right-0 text-center">{config.text}</span>
     </button>

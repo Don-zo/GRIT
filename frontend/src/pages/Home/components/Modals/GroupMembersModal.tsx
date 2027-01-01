@@ -1,9 +1,11 @@
-import { User } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import Avatar from "@/components/Avatar";
 import Modal from "@/components/Modal";
 import { groupApi } from "@/apis/domains/group/api";
 import { sortGroupMembersWithMeFirst } from "@/apis/domains/group/mappers";
 import { QUERY_KEYS } from "@/apis/constants/queryKeys";
+import GroupCodeBadge from "@/pages/Home/components/GroupSection/GroupCodeBadge";
+import ModalListState from "./ModalListState";
 
 type GroupMembersModalProps = {
   open: boolean;
@@ -11,6 +13,8 @@ type GroupMembersModalProps = {
   groupCode: string;
   groupName: string;
 };
+
+const MAX_MEMBERS = 6;
 
 export default function GroupMembersModal({
   open,
@@ -29,72 +33,62 @@ export default function GroupMembersModal({
     enabled: open,
   });
 
+  const isLoaded = !isLoading && !isError;
   const sortedMembers = sortGroupMembersWithMeFirst(members);
+  const emptySeats = MAX_MEMBERS - members.length;
 
   return (
     <Modal isOpen={open} onClose={onClose}>
       <Modal.Overlay />
-      <Modal.Content>
+      <Modal.Content className="w-[420px]">
         <Modal.CloseButton />
-        <Modal.Header className="flex flex-col items-center text-center">
-          <Modal.Title size="sm" />
-          <p className="mt-2 text-sm font-medium text-[#D6FDE5]">
+        <Modal.Header>
+          <Modal.Title
+            description={
+              isLoaded ? `${members.length}명이 함께하고 있어요.` : undefined
+            }
+          >
             {groupName} 멤버
-            {!isLoading && !isError && ` ${members.length}명`}
-          </p>
+          </Modal.Title>
         </Modal.Header>
 
-        <Modal.Body className="pb-10">
-          {isLoading && (
-            <p className="mt-6 text-center text-sm text-[#D6FDE5]/80">
-              불러오는 중…
-            </p>
-          )}
+        <Modal.Body>
+          {isLoading && <ModalListState message="불러오는 중이에요…" />}
           {isError && (
-            <div className="mt-6 text-center">
-              <p className="text-sm text-red-300">
-                목록을 불러오지 못했습니다.
-              </p>
-              <button
-                type="button"
-                onClick={() => refetch()}
-                className="mt-2 text-sm text-[#82C397] underline"
-              >
-                다시 시도
-              </button>
-            </div>
+            <ModalListState
+              message="멤버를 불러오지 못했어요."
+              onRetry={refetch}
+            />
           )}
-          {!isLoading && !isError && sortedMembers.length > 0 && (
-            <ul className="mx-auto mt-3 grid w-full max-w-[400px] grid-cols-2 gap-x-6">
+          {isLoaded && (
+            <ul className="grid grid-cols-3 gap-x-3 gap-y-6">
               {sortedMembers.map((member) => (
                 <li
                   key={member.id}
-                  className="flex min-w-0 items-center gap-3 py-2.5"
+                  className="flex min-w-0 flex-col items-center gap-2.5"
                 >
-                  <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#3E7358]">
-                    {member.imageUrl ? (
-                      <img
-                        src={member.imageUrl}
-                        alt={member.nickname}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <User size={20} className="text-white" />
-                    )}
-                  </div>
-                  <span className="truncate text-sm font-medium text-[#D6FDE5]">
-                    {member.nickname}
+                  <span
+                    className={`rounded-full p-[3px] ring-2 ${member.me ? "ring-green-normal" : "ring-transparent"}`}
+                  >
+                    <Avatar src={member.imageUrl} size={60} />
                   </span>
-                  {member.me && (
-                    <span className="shrink-0 rounded-md bg-[#3E7358] px-1.5 py-0.5 text-xs text-[#D6FDE5]">
-                      나
-                    </span>
-                  )}
+                  <span className="max-w-full truncate text-bodyMd">
+                    {member.nickname}
+                    {member.me && (
+                      <span className="text-green-normal"> (나)</span>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
           )}
         </Modal.Body>
+        {isLoaded && emptySeats > 0 && (
+          <div className="mx-6 mb-6 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-5 text-bodyMd text-white/60 sm:mx-7">
+            {emptySeats}자리 남았어요. 친구를 불러 볼까요?
+            <GroupCodeBadge groupCode={groupCode} />
+          </div>
+        )}
       </Modal.Content>
     </Modal>
   );

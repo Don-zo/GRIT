@@ -73,7 +73,7 @@ export default function MiniRoomControls({
         title={micLabel}
         disabled={pending}
         onClick={onToggleMic}
-        className={`${buttonStyle} ${isMicOn ? "bg-green-semidark" : "bg-gray-dark"}`}
+        className={`${buttonStyle} ${isMicOn ? "bg-green-semidark" : "bg-tomato/25 text-[#f0a09b]"}`}
       >
         {isMicOn ? <Mic size={18} /> : <MicOff size={18} />}
       </button>
@@ -83,7 +83,7 @@ export default function MiniRoomControls({
         title={camLabel}
         disabled={pending}
         onClick={onToggleCam}
-        className={`${buttonStyle} ${isCamOn ? "bg-green-semidark" : "bg-gray-dark"}`}
+        className={`${buttonStyle} ${isCamOn ? "bg-green-semidark" : "bg-tomato/25 text-[#f0a09b]"}`}
       >
         {isCamOn ? <Video size={18} /> : <VideoOff size={18} />}
       </button>

@@ -8,15 +8,9 @@ import {
   type KeyboardEvent,
   type SetStateAction,
 } from "react";
-import { Check, Pencil, Trash2, X } from "lucide-react";
-import CustomCheckbox from "@/components/Checkbox";
+import { Trash2, X } from "lucide-react";
 import TagPicker from "./Tag/TagPicker";
 import type { Category, TodoItem } from "@/pages/Todo/components/types";
-import {
-  weeklyComposeBlockBgClass,
-  weeklyComposeBlockTodayBgClass,
-  weeklyDueDayTone,
-} from "@/pages/Todo/components/weeklyTodo";
 import { TODO_CONTENT_MAX_LENGTH } from "@/constants/todo";
 
 type CategoryPickerSyncProps = {
@@ -34,7 +28,6 @@ type CategoryPickerSyncProps = {
 };
 
 type TodoComposeBlockBase = CategoryPickerSyncProps & {
-  isDueDateToday?: boolean;
   onCancel: () => void;
   onSubmit: (item: {
     title: string;
@@ -58,25 +51,6 @@ const ghostIconBtn =
 const ghostDeleteBtn =
   "group inline-flex shrink-0 items-center justify-center p-0.5 text-red-300/80 outline-none transition-colors hover:text-red-100 focus-visible:ring-1 focus-visible:ring-red-400/50 focus-visible:ring-offset-0";
 
-const ghostSaveBtn =
-  "group inline-flex shrink-0 items-center justify-center p-0.5 text-[#82C397]/75 outline-none transition-colors hover:text-[#B8EDD0] focus-visible:ring-1 focus-visible:ring-[#82C397]/45 focus-visible:ring-offset-0 disabled:pointer-events-none disabled:text-white/20";
-
-function TodoComposeRowActionStripReserve() {
-  return (
-    <div
-      className="flex shrink-0 items-center gap-0.5 pointer-events-none select-none"
-      aria-hidden
-    >
-      <span className="inline-flex shrink-0 items-center justify-center p-0.5 opacity-0">
-        <Pencil className={iconSvg} absoluteStrokeWidth />
-      </span>
-      <span className="inline-flex shrink-0 items-center justify-center p-0.5 opacity-0">
-        <Trash2 className={iconSvg} absoluteStrokeWidth />
-      </span>
-    </div>
-  );
-}
-
 export default function TodoComposeBlock(props: TodoComposeBlockProps) {
   const {
     variant,
@@ -93,7 +67,6 @@ export default function TodoComposeBlock(props: TodoComposeBlockProps) {
     categoryCreateFailedTempId,
     onCategoryCreateFailedConsumed,
     notify,
-    isDueDateToday = false,
   } = props;
 
   const isEdit = variant === "edit";
@@ -109,9 +82,6 @@ export default function TodoComposeBlock(props: TodoComposeBlockProps) {
       : null;
   const dueDateStr =
     props.variant === "create" ? props.dueDate : props.todo.dueDate;
-  const composeBgClass = isDueDateToday
-    ? weeklyComposeBlockTodayBgClass
-    : weeklyComposeBlockBgClass(weeklyDueDayTone(dueDateStr));
   const formKey =
     props.variant === "create" ? props.dueDate : props.todo.id;
 
@@ -127,6 +97,7 @@ export default function TodoComposeBlock(props: TodoComposeBlockProps) {
     return "";
   });
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
 
   const syncTitleHeight = useCallback(() => {
@@ -166,7 +137,7 @@ export default function TodoComposeBlock(props: TodoComposeBlockProps) {
   useLayoutEffect(() => {
     const el = titleRef.current;
     if (!el) return;
-    el.focus();
+    el.focus({ preventScroll: true });
     syncTitleHeight();
     if (isEdit) {
       const len = el.value.length;
@@ -177,6 +148,13 @@ export default function TodoComposeBlock(props: TodoComposeBlockProps) {
   useLayoutEffect(() => {
     syncTitleHeight();
   }, [title, syncTitleHeight]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() =>
+      rootRef.current?.scrollIntoView({ block: "nearest" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [formKey]);
 
   useEffect(() => {
     if (!categoryRemap) return;
@@ -228,63 +206,44 @@ export default function TodoComposeBlock(props: TodoComposeBlockProps) {
     }
   };
 
-  const checkboxChecked = editSnapshot?.completed ?? false;
-  const checkboxLabel = editSnapshot
-    ? editSnapshot.completed
-      ? "완료됨"
-      : "미완료"
-    : "새 할 일";
-
   return (
     <div
-      className={`group relative flex flex-col rounded-md px-2 py-1.5 outline-none ${composeBgClass}`}
+      ref={rootRef}
+      className="relative flex scroll-my-3 flex-col rounded-xl bg-white/[0.08] p-3 outline-none"
       onKeyDown={onRootKeyDown}
     >
-      <div className="flex flex-col flex-1 min-w-0 gap-1">
-        <div className="flex w-full min-w-0 items-start justify-between gap-1.5">
-          <div className="flex min-w-0 flex-1 items-start gap-1.5">
-            <div className="pointer-events-none shrink-0 pt-0.5">
-              <CustomCheckbox
-                checked={checkboxChecked}
-                onChange={() => {}}
-                ariaLabel={checkboxLabel}
-                size="sm"
-              />
-            </div>
-            <TagPicker
-              categories={categories}
-              categoryId={categoryId}
-              onCategoryIdChange={setCategoryId}
-              setCategories={setCategories}
-              canDeleteCategory={canDeleteCategory}
-              onRemoveCategory={handleRemoveCategory}
-              onCreateCategory={onCreateCategory}
-              onReorderCategories={onReorderCategories}
-              reorderDisabled={reorderDisabled}
-              onDuplicateTagRegister={
-                notify
-                  ? () => notify("이미 등록된 태그예요.", "error")
-                  : undefined
-              }
-            />
-          </div>
-          <TodoComposeRowActionStripReserve />
-        </div>
-        <textarea
-          ref={titleRef}
-          value={title}
-          onChange={(e) =>
-            setTitle(e.target.value.slice(0, TODO_CONTENT_MAX_LENGTH))
+      <textarea
+        ref={titleRef}
+        value={title}
+        onChange={(e) =>
+          setTitle(e.target.value.slice(0, TODO_CONTENT_MAX_LENGTH))
+        }
+        onKeyDown={onTitleKeyDown}
+        rows={1}
+        maxLength={TODO_CONTENT_MAX_LENGTH}
+        placeholder="할 일을 입력하세요"
+        className="w-full min-w-0 resize-none overflow-hidden border-0 bg-transparent p-0 text-bodyMd leading-snug text-white caret-green-normal outline-none placeholder:text-white/35"
+        aria-label="할 일 제목"
+      />
+      <div className="mt-2 flex min-w-0">
+        <TagPicker
+          categories={categories}
+          categoryId={categoryId}
+          onCategoryIdChange={setCategoryId}
+          setCategories={setCategories}
+          canDeleteCategory={canDeleteCategory}
+          onRemoveCategory={handleRemoveCategory}
+          onCreateCategory={onCreateCategory}
+          onReorderCategories={onReorderCategories}
+          reorderDisabled={reorderDisabled}
+          onDuplicateTagRegister={
+            notify
+              ? () => notify("이미 등록된 태그예요.", "error")
+              : undefined
           }
-          onKeyDown={onTitleKeyDown}
-          rows={1}
-          maxLength={TODO_CONTENT_MAX_LENGTH}
-          placeholder="할 일"
-          className="min-h-[1.25rem] w-full min-w-0 resize-none overflow-hidden border-0 bg-transparent pl-[calc(1rem+0.5rem)] text-bodySm leading-snug text-white/90 outline-none placeholder:text-white/35"
-          aria-label="할 일 제목"
         />
       </div>
-      <div className="mt-2 flex items-center gap-1.5 border-t border-white/10 pt-2">
+      <div className="mt-3 flex items-center gap-1.5">
         {isEdit ? (
           <button
             type="button"
@@ -295,7 +254,13 @@ export default function TodoComposeBlock(props: TodoComposeBlockProps) {
             <Trash2 className={iconSvg} absoluteStrokeWidth />
           </button>
         ) : null}
-        <span className="text-caption text-white/40 select-none">
+        <span
+          className={`text-caption tabular-nums select-none ${
+            title.length >= TODO_CONTENT_MAX_LENGTH * 0.9
+              ? "text-red-300"
+              : "text-white/30"
+          }`}
+        >
           {title.length}/{TODO_CONTENT_MAX_LENGTH}
         </span>
         <span className="min-w-0 flex-1" aria-hidden />
@@ -312,10 +277,9 @@ export default function TodoComposeBlock(props: TodoComposeBlockProps) {
             type="button"
             disabled={!canSave}
             onClick={save}
-            className={ghostSaveBtn}
-            aria-label="저장"
+            className="h-7 cursor-pointer rounded-full bg-green-semidark px-3 text-bodySm font-semibold text-white outline-none transition hover:brightness-115 focus-visible:ring-2 focus-visible:ring-green-normal/60 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35"
           >
-            <Check className={iconSvg} absoluteStrokeWidth />
+            {isEdit ? "저장" : "추가"}
           </button>
         </div>
       </div>

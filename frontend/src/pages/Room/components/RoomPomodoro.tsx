@@ -7,32 +7,43 @@ const DEFAULT_TOTAL_ROUNDS = 1;
 
 type RoomPomodoroProps = {
   pomodoroStatus: PomodoroDisplay | undefined;
+  isPausing: boolean;
+  isResuming: boolean;
+  isStopping: boolean;
+  onPause: () => void;
+  onResume: () => void;
+  onStop: () => void;
+  onOpenSettings: () => void;
 };
 
-export default function RoomPomodoro({ pomodoroStatus }: RoomPomodoroProps) {
-  const isRunning =
-    pomodoroStatus?.status === "RUNNING" ||
-    pomodoroStatus?.status === "BREAK" ||
-    pomodoroStatus?.status === "PAUSED";
+export default function RoomPomodoro({
+  pomodoroStatus,
+  isPausing,
+  isResuming,
+  isStopping,
+  onPause,
+  onResume,
+  onStop,
+  onOpenSettings,
+}: RoomPomodoroProps) {
+  const status = pomodoroStatus?.status;
+  const isActive =
+    status === "RUNNING" || status === "BREAK" || status === "PAUSED";
 
   return (
     <Pomodoro
-      studyMinutes={
-        isRunning
-          ? (pomodoroStatus?.focusMinutes ?? DEFAULT_FOCUS_MINUTES)
-          : DEFAULT_FOCUS_MINUTES
-      }
-      breakMinutes={
-        isRunning
-          ? (pomodoroStatus?.breakMinutes ?? DEFAULT_BREAK_MINUTES)
-          : DEFAULT_BREAK_MINUTES
-      }
-      repeat={
-        isRunning
-          ? (pomodoroStatus?.totalRounds ?? DEFAULT_TOTAL_ROUNDS)
-          : DEFAULT_TOTAL_ROUNDS
-      }
-      timer={isRunning ? pomodoroStatus : undefined}
+      key={isActive ? "active" : "idle"}
+      studyMinutes={pomodoroStatus?.focusMinutes ?? DEFAULT_FOCUS_MINUTES}
+      breakMinutes={pomodoroStatus?.breakMinutes ?? DEFAULT_BREAK_MINUTES}
+      repeat={pomodoroStatus?.totalRounds ?? DEFAULT_TOTAL_ROUNDS}
+      timer={isActive ? pomodoroStatus : undefined}
+      isPausing={isPausing}
+      isResuming={isResuming}
+      isStopping={isStopping}
+      onPause={onPause}
+      onResume={onResume}
+      onStop={onStop}
+      onOpenSettings={onOpenSettings}
     />
   );
 }

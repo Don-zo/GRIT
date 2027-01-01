@@ -12,9 +12,9 @@ export default function GroupCodeBadge({ groupCode }: GroupCodeBadgeProps) {
     e.stopPropagation();
     try {
       await navigator.clipboard.writeText(groupCode);
-      notify("그룹 코드가 복사되었습니다.", "success");
+      notify("초대 코드를 복사했어요.");
     } catch {
-      notify("복사에 실패했습니다.", "error");
+      notify("초대 코드를 복사하지 못했어요.", "error");
     }
   };
 
@@ -24,7 +24,7 @@ export default function GroupCodeBadge({ groupCode }: GroupCodeBadgeProps) {
       onClick={handleCopy}
       aria-label="그룹 코드 복사"
       title="복사"
-      className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gray-dark/60 px-3 py-1.5 text-white transition-colors hover:bg-gray-dark/75"
+      className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gray-darkest/45 px-2.5 py-1 text-white backdrop-blur-md transition-colors hover:bg-gray-darkest/70"
     >
       <span className="text-[11px] font-medium tracking-wide">
         {groupCode}
