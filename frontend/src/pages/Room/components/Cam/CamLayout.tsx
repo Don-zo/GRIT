@@ -59,9 +59,9 @@ export default function CamLayout({ participants, pomodoro }: CamLayoutProps) {
       case 4:
         return "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2";
       case 5:
-        return "bottom-25 left-1/2 -translate-x-1/2";
+        return "top-3/4 left-1/2 -translate-x-1/2 -translate-y-1/2";
       case 6:
-        return "bottom-48 right-88";
+        return "top-2/3 left-2/3 -translate-x-1/2 -translate-y-1/2";
       // case 7:
       //   return "top-1/2 left-113 -translate-y-1/2";
       // case 8:
@@ -71,9 +71,28 @@ export default function CamLayout({ participants, pomodoro }: CamLayoutProps) {
     }
   })();
 
+  const pomodoroSize = (() => {
+    switch (count) {
+      case 2:
+        return "clamp(120px, 30cqw, 200px)";
+      case 3:
+      case 4:
+        return "clamp(120px, min(30cqw, 45cqh), 200px)";
+      case 5:
+        return "clamp(120px, min(20cqw, 45cqh), 200px)";
+      case 6:
+        return "clamp(120px, min(20cqw, 30cqh), 200px)";
+      default:
+        return "200px";
+    }
+  })();
+
   return (
-    <div className={`relative w-full h-full bg-gray-darkest py-2`}>
-      <div className={`grid ${gridClass} gap-4 w-full h-full`}>
+    <div className="relative w-full h-full bg-gray-darkest py-2 [container-type:size]">
+      <div
+        className={`grid ${gridClass} gap-4 w-full h-full`}
+        style={{ "--pomodoro-size": pomodoroSize } as React.CSSProperties}
+      >
         {layout.map((box, index) => {
           const participant = participants[index];
 
@@ -107,7 +126,12 @@ export default function CamLayout({ participants, pomodoro }: CamLayoutProps) {
               </div>
               {participant.audio}
               {participant.statusMessage && (
-                <StatusLabel message={participant.statusMessage} />
+                <StatusLabel
+                  message={participant.statusMessage}
+                  offsetX={
+                    "statusOffsetX" in box ? box.statusOffsetX : undefined
+                  }
+                />
               )}
 
               <div
