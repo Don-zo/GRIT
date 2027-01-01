@@ -47,7 +47,7 @@ export function weeklyAddButtonClass(
   isSunday: boolean,
 ): string {
   const shell =
-    "shrink-0 flex h-7 w-7 items-center justify-center rounded-lg opacity-0 pointer-events-none shadow-sm transition-[opacity,background-color,color] duration-150 group-hover/day-head:pointer-events-auto group-hover/day-head:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/25";
+    "shrink-0 flex h-7 w-7 items-center justify-center rounded-lg opacity-0 pointer-events-none shadow-sm transition-[opacity,background-color,color] duration-150 group-hover/day-head:pointer-events-auto group-hover/day-head:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/25";
   if (isToday) {
     return `${shell} bg-[#2A5042] text-[#b5ebd4]/72 hover:bg-[#386b57] hover:text-[#D6FDE5]/95`;
   }

@@ -61,7 +61,7 @@ export default function GroupCard({
         <div className="relative z-10 flex flex-col h-full pointer-events-none">
           <div className="flex items-start p-4">
             <LiveBadge isLive={isLive} />
-            <div className="pointer-events-none ml-auto opacity-0 transition-opacity group-hover/card:opacity-100 group-hover/card:pointer-events-auto focus-within:pointer-events-auto focus-within:opacity-100">
+            <div className="pointer-events-none ml-auto opacity-0 transition-opacity group-hover/card:opacity-100 group-hover/card:pointer-events-auto pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
               <GroupCodeBadge groupCode={groupCode} />
             </div>
           </div>
@@ -78,7 +78,7 @@ export default function GroupCard({
                   e.stopPropagation();
                   setIsSettingsOpen(true);
                 }}
-                className="pointer-events-none flex h-4 w-4 shrink-0 items-center justify-center opacity-0 transition-opacity group-hover/card:pointer-events-auto group-hover/card:opacity-100 focus:pointer-events-auto focus:opacity-100"
+                className="pointer-events-none flex h-4 w-4 shrink-0 items-center justify-center opacity-0 transition-opacity group-hover/card:pointer-events-auto group-hover/card:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 focus:pointer-events-auto focus:opacity-100"
               >
                 <Pencil className="h-4 w-4 text-green-light transition-transform hover:scale-110" />
               </button>

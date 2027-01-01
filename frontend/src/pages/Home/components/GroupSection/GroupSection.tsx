@@ -85,12 +85,12 @@ export default function GroupSection() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex w-full gap-3 sm:w-auto md:gap-4">
           <Button
             icon={<Plus size={20} />}
             label="그룹 생성하기"
-            className="w-auto! gap-2 px-5 shadow-none!"
+            className="w-auto! flex-1 gap-2 px-3 shadow-none! sm:flex-none sm:px-5"
             onClick={() => setIsCreateGroupModalOpen(true)}
           />
           <Button
@@ -102,7 +102,7 @@ export default function GroupSection() {
               />
             }
             label="그룹 참여하기"
-            className="w-auto! gap-2 px-5 shadow-none!"
+            className="w-auto! flex-1 gap-2 px-3 shadow-none! sm:flex-none sm:px-5"
             onClick={() => setIsJoinGroupModalOpen(true)}
           />
         </div>
@@ -154,8 +154,8 @@ export default function GroupSection() {
         </div>
       </div>
 
-      <section className="w-auto h-auto bg-[#2E3039] rounded-3xl p-8">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-4 [@media(min-width:768px)_and_(max-width:1023px)]:justify-items-center [@media(min-width:768px)_and_(max-width:1023px)]:[&>*]:w-full [@media(min-width:768px)_and_(max-width:1023px)]:[&>*]:max-w-[clamp(180px,24vw,240px)]">
+      <section className="w-auto h-auto bg-[#2E3039] rounded-3xl p-5 md:p-8">
+        <div className="grid grid-cols-2 gap-5 md:gap-8 md:grid-cols-3 lg:grid-cols-4 [@media(min-width:768px)_and_(max-width:1023px)]:justify-items-center [@media(min-width:768px)_and_(max-width:1023px)]:[&>*]:w-full [@media(min-width:768px)_and_(max-width:1023px)]:[&>*]:max-w-[clamp(180px,24vw,240px)]">
           {isLoading && (
             <div className="text-gray-300">그룹 불러오는 중...</div>
           )}
