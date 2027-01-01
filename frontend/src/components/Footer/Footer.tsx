@@ -28,8 +28,8 @@ export default function Footer({ variant = "dark" }: FooterProps) {
 
   return (
     <>
-      <footer className={`w-full shrink-0 ${styles.bg} px-16 py-10`}>
-        <div className="flex items-end justify-between gap-8">
+      <footer className={`w-full shrink-0 ${styles.bg} px-6 py-10 md:px-16`}>
+        <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end md:gap-8">
           <div>
             <p className={`text-h2 font-bold leading-none ${styles.brand}`}>
               GRIT
