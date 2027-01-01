@@ -93,7 +93,7 @@ export function useRoomLiveKit(
           if (isActiveInOtherLiveKitRoom(groupCode)) {
             if (!cancelled && requestId === joinRequestIdRef.current) {
               notify(
-                "이미 다른 방에 참여 중입니다. 기존 방에서 나간 뒤 입장해주세요.",
+                "이미 다른 방에 있어요. 그 방에서 나온 뒤 들어와 주세요.",
                 "error",
               );
               leaveToHome({ replace: true, openModalFor: groupCode });
@@ -106,7 +106,7 @@ export function useRoomLiveKit(
 
           if (isInOtherRoom) {
             notify(
-              "이미 다른 방에 참여 중입니다. 기존 방에서 나간 뒤 입장해주세요.",
+              "이미 다른 방에 있어요. 그 방에서 나온 뒤 들어와 주세요.",
               "error",
             );
             leaveToHome({ replace: true, openModalFor: groupCode });
@@ -124,11 +124,11 @@ export function useRoomLiveKit(
         console.error("LiveKit 입장 준비 실패", err);
 
         if (isAxiosError(err) && err.response?.status === 403) {
-          notify("해당 그룹에 참여하지 않은 사용자입니다.", "error");
+          notify("이 그룹의 멤버만 들어갈 수 있어요.", "error");
         } else if (isAxiosError(err) && err.response?.status === 404) {
-          notify("존재하지 않는 그룹입니다.", "error");
+          notify("그룹을 찾을 수 없어요.", "error");
         } else {
-          notify("방 입장에 실패했습니다. 다시 시도해주세요.", "error");
+          notify("방에 들어가지 못했어요. 다시 시도해 주세요.", "error");
         }
 
         leaveToHome({ replace: true });

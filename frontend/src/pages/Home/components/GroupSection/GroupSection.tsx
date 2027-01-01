@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight, UsersRound } from "lucide-react";
 import Button from "./Button";
 import GroupCard from "./GroupCard";
 import { groupApi } from "@/apis/domains/group/api";
@@ -85,76 +85,42 @@ export default function GroupSection() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex w-full gap-3 sm:w-auto md:gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-h3 font-semibold text-white">내 그룹</h2>
+        <div className="flex gap-2">
           <Button
-            icon={<Plus size={20} />}
+            icon={<Plus size={17} strokeWidth={2} />}
             label="그룹 생성하기"
-            className="w-auto! flex-1 gap-2 px-3 shadow-none! sm:flex-none sm:px-5"
             onClick={() => setIsCreateGroupModalOpen(true)}
           />
           <Button
+            variant="ghost"
             icon={
               <img
                 src="/icons/group_join.svg"
-                alt="group_join"
-                style={{ width: "20px", height: "20px" }}
+                alt=""
+                className="h-4.5 w-4.5"
               />
             }
             label="그룹 참여하기"
-            className="w-auto! flex-1 gap-2 px-3 shadow-none! sm:flex-none sm:px-5"
             onClick={() => setIsJoinGroupModalOpen(true)}
           />
         </div>
-
-        <div className="flex items-center gap-8 rounded-2xl bg-[#25272E] px-5 py-2 shadow-xl/20">
-          <button
-            onClick={() => setPage(currentPage - 1)}
-            disabled={currentPage === 1}
-            aria-label="이전 페이지"
-            className="text-gray-300 transition-opacity hover:opacity-70 disabled:pointer-events-none disabled:opacity-30"
-          >
-            <ChevronLeft size={22} strokeWidth={2.5} />
-          </button>
-
-          <div className="flex items-center gap-2.5">
-            {getPageItems(currentPage, totalPages).map((item, idx) =>
-              item === "..." ? (
-                <span
-                  key={`ellipsis-${idx}`}
-                  className="text-lg text-gray-300 select-none"
-                >
-                  &hellip;
-                </span>
-              ) : (
-                <button
-                  key={item}
-                  onClick={() => setPage(item)}
-                  aria-current={item === currentPage ? "page" : undefined}
-                  className={`min-w-4 text-lg transition-colors ${
-                    item === currentPage
-                      ? "font-semibold text-gray-200"
-                      : "font-normal text-gray-500 hover:text-gray-300"
-                  }`}
-                >
-                  {item}
-                </button>
-              ),
-            )}
-          </div>
-
-          <button
-            onClick={() => setPage(currentPage + 1)}
-            disabled={currentPage === totalPages}
-            aria-label="다음 페이지"
-            className="text-gray-300 transition-opacity hover:opacity-70 disabled:pointer-events-none disabled:opacity-30"
-          >
-            <ChevronRight size={22} strokeWidth={2.5} />
-          </button>
-        </div>
       </div>
 
-      <section className="w-auto h-auto bg-[#2E3039] rounded-3xl p-5 md:p-8">
+      <section className="w-auto h-auto bg-home-card surface-lit rounded-2xl p-5 md:p-8">
+        {!isLoading && !isError && groups.length === 0 && (
+          <div className="flex flex-col items-center gap-2 py-10 text-center text-white">
+            <UsersRound
+              className="mb-1 h-9 w-9 text-green-normal"
+              strokeWidth={1.5}
+            />
+            <p className="text-h4 font-semibold">아직 참여한 그룹이 없어요</p>
+            <p className="break-keep text-bodyMd text-gray-normal">
+              그룹을 만들어 친구를 초대하거나, 받은 초대 코드로 참여해 보세요.
+            </p>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-5 md:gap-8 md:grid-cols-3 lg:grid-cols-4 [@media(min-width:768px)_and_(max-width:1023px)]:justify-items-center [@media(min-width:768px)_and_(max-width:1023px)]:[&>*]:w-full [@media(min-width:768px)_and_(max-width:1023px)]:[&>*]:max-w-[clamp(180px,24vw,240px)]">
           {isLoading && (
             <div className="text-gray-300">그룹 불러오는 중...</div>
@@ -181,6 +147,53 @@ export default function GroupSection() {
               />
             ))}
         </div>
+        {totalPages > 1 && (
+          <div className="mt-6 flex items-center justify-center gap-6">
+            <button
+              onClick={() => setPage(currentPage - 1)}
+              disabled={currentPage === 1}
+              aria-label="이전 페이지"
+              className="cursor-pointer text-white/60 transition-opacity hover:opacity-70 disabled:pointer-events-none disabled:opacity-30"
+            >
+              <ChevronLeft size={18} strokeWidth={2} />
+            </button>
+
+            <div className="flex items-center gap-2.5">
+              {getPageItems(currentPage, totalPages).map((item, idx) =>
+                item === "..." ? (
+                  <span
+                    key={`ellipsis-${idx}`}
+                    className="text-lg text-gray-300 select-none"
+                  >
+                    &hellip;
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    onClick={() => setPage(item)}
+                    aria-current={item === currentPage ? "page" : undefined}
+                    className={`min-w-4 cursor-pointer text-[15px] tabular-nums transition-colors ${
+                      item === currentPage
+                        ? "font-semibold text-green-normal"
+                        : "text-white/40 hover:text-white/80"
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
+            </div>
+
+            <button
+              onClick={() => setPage(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              aria-label="다음 페이지"
+              className="cursor-pointer text-white/60 transition-opacity hover:opacity-70 disabled:pointer-events-none disabled:opacity-30"
+            >
+              <ChevronRight size={18} strokeWidth={2} />
+            </button>
+          </div>
+        )}
       </section>
 
       <CreateGroupModal

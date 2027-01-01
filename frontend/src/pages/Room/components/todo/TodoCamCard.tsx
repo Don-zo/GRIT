@@ -8,15 +8,12 @@ import {
 } from "react";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import ToggleBtn from "@/components/ToggleBtn";
 import {
-  BookCheck,
-  CalendarClock,
-  Check,
+  CalendarDays,
   Crown,
+  Tag,
   Trash2,
   UserRound,
-  X,
 } from "lucide-react";
 import TodoList from "./TodoList";
 import TagPicker from "@/pages/Todo/components/Tag/TagPicker";
@@ -48,6 +45,11 @@ import {
 } from "@/utils/studyTime";
 
 const noopSetCategories = () => {};
+
+const VIEW_OPTIONS = [
+  { isDay: true, label: "날짜별", icon: CalendarDays },
+  { isDay: false, label: "태그별", icon: Tag },
+];
 
 /** 멤버 탭 닉네임이 펼쳐지는 시간(ms) — duration-300과 맞춘다 */
 const TAB_EXPAND_MS = 300;
@@ -83,35 +85,31 @@ function MemberStudyProgressCard({
   const percent = getStudyTimeProgressPercent(displayedSeconds, goalSeconds);
 
   return (
-    <div className="mb-3 shrink-0 rounded-xl bg-gray-normal p-3 select-none">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-baseline gap-1">
-          <span className="text-h5 font-bold text-green-darkest">
-            {formatStudySecondsAsClock(displayedSeconds)}
-          </span>
-          <span className="text-bodySm text-gray-semidark">
-            {goalSeconds != null
-              ? `/ ${formatStudySecondsAsClock(goalSeconds)}`
-              : "/ 목표 미설정"}
-          </span>
-        </div>
-
-        {progress?.running ? (
-          <span className="flex shrink-0 items-center gap-1 text-caption font-semibold text-green-dark">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-light animate-pulse" />
-            공부 중
-          </span>
-        ) : (
-          <span className="flex shrink-0 items-center gap-1 text-caption font-semibold text-gray-semidark">
-            <span className="h-1.5 w-1.5 rounded-full bg-gray-semidark/50" />
-            쉬는 중
-          </span>
-        )}
+    <div className="mb-5 shrink-0 select-none px-1 pt-1">
+      <div className="flex items-center justify-between gap-2 text-bodySm text-gray-semidark/80">
+        이번 주 공부 시간
+        <span
+          className={`flex shrink-0 items-center gap-1.5 ${progress?.running ? "text-green-semidark" : ""}`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${progress?.running ? "animate-pulse bg-green-semidark motion-reduce:animate-none" : "bg-gray-semidark/40"}`}
+          />
+          {progress?.running ? "공부 중" : "쉬는 중"}
+        </span>
       </div>
-
-      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-light">
+      <div className="mt-1 flex items-baseline gap-1.5">
+        <span className="text-[24px] font-semibold leading-tight tracking-tight tabular-nums text-green-darkest">
+          {formatStudySecondsAsClock(displayedSeconds)}
+        </span>
+        <span className="text-bodySm tabular-nums text-gray-semidark/70">
+          {goalSeconds != null
+            ? `/ ${formatStudySecondsAsClock(goalSeconds)}`
+            : "/ 목표 미설정"}
+        </span>
+      </div>
+      <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-green-darkest/10">
         <div
-          className="h-full rounded-full bg-green-normal transition-all duration-300"
+          className="h-full rounded-full bg-gradient-to-r from-green-semidark to-green-normal transition-all duration-300"
           style={{ width: `${percent}%` }}
         />
       </div>
@@ -731,7 +729,9 @@ export default function TodoCamCard({
             const z = sortedMembers.length - idx;
 
             return (
-              <div
+              <button
+                type="button"
+                aria-pressed={isActive}
                 key={member.id}
                 title={member.nickname}
                 onClick={() => handleTabClick(member.id)}
@@ -776,7 +776,7 @@ export default function TodoCamCard({
                 >
                   {member.nickname}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -792,31 +792,43 @@ export default function TodoCamCard({
             relative z-10
           `}
         >
-          <div className="flex justify-end mb-3 select-none">
-            <ToggleBtn
-              checked={isDayView}
-              onChange={setIsDayView}
-              labelOn="day"
-              labelOff="category"
-              circleIconOn={<BookCheck size={12} color="#284F43" />}
-              circleIconOff={<CalendarClock size={12} color="#284F43" />}
-            />
-          </div>
-
           {selectedMember && (
             <MemberStudyProgressCard
               progress={getMemberStudyProgress?.(selectedMember.id)}
             />
           )}
 
-          <div className="flex-1 min-h-0 pb-8 space-y-4 overflow-y-auto overscroll-contain">
+          <div
+            role="group"
+            aria-label="할 일 보기 방식"
+            className="mb-3 grid shrink-0 select-none grid-cols-2 rounded-lg bg-green-darkest/[0.07] p-[3px]"
+          >
+            {VIEW_OPTIONS.map(({ isDay, label, icon: Icon }) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={isDayView === isDay}
+                onClick={() => setIsDayView(isDay)}
+                className={`flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md text-bodyMd outline-none transition-colors focus-visible:ring-2 focus-visible:ring-green-semidark ${
+                  isDayView === isDay
+                    ? "bg-[#f6f7f6] font-semibold text-green-dark shadow-sm"
+                    : "font-medium text-gray-semidark/80 hover:text-green-dark"
+                }`}
+              >
+                <Icon size={15} strokeWidth={1.75} />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="scroll-on-light flex-1 min-h-0 space-y-2 overflow-y-auto overscroll-contain">
             {isPending && (
-              <p className="py-8 text-center text-caption text-gray-semidark">
+              <p className="py-8 text-center text-bodySm text-gray-semidark">
                 투두를 불러오는 중이에요...
               </p>
             )}
             {isError && (
-              <p className="py-8 text-center text-caption text-gray-semidark">
+              <p className="py-8 text-center text-bodySm text-gray-semidark">
                 투두를 불러오지 못했어요.
               </p>
             )}
@@ -877,7 +889,8 @@ export default function TodoCamCard({
                           type="date"
                           value={newDueDate}
                           onChange={(e) => setNewDueDate(e.target.value)}
-                          className="bg-transparent text-caption text-gray-semidark outline-none"
+                          aria-label="날짜"
+                          className="h-7 cursor-pointer rounded-full bg-green-semidark/10 px-3 text-bodySm text-green-semidark outline-none focus-visible:ring-1 focus-visible:ring-green-semidark/50"
                         />
                       </TodoFormRow>
                     );
@@ -920,6 +933,8 @@ export default function TodoCamCard({
                   <TodoList
                     key={`${selectedMemberId}-${view}-${group.id}`}
                     title={group.title}
+                    badgePrefix={isDayView ? "# " : ""}
+                    defaultOpen={index === 0}
                     items={group.items}
                     totalCount={group.totalCount}
                     doneCount={group.doneCount}
@@ -935,7 +950,7 @@ export default function TodoCamCard({
                 );
               })}
             {!isPending && !isError && displayGroups.length === 0 && (
-              <p className="py-8 text-center text-caption text-gray-semidark">
+              <p className="py-8 text-center text-bodySm text-gray-semidark">
                 등록된 투두가 없어요.
               </p>
             )}
@@ -964,7 +979,7 @@ function TodoFormRow({
   children,
 }: TodoFormRowProps) {
   return (
-    <div className="flex flex-col gap-2 p-3 bg-gray-normal rounded-xl">
+    <div className="flex flex-col gap-1.5 rounded-lg bg-green-darkest/[0.055] px-3 py-2">
       <div className="flex items-center gap-2">
         <input
           type="text"
@@ -983,43 +998,48 @@ function TodoFormRow({
             }
           }}
           placeholder="할 일을 입력하세요"
+          aria-label="할 일"
           maxLength={TODO_CONTENT_MAX_LENGTH}
           autoFocus
-          className="flex-1 min-w-0 bg-transparent text-bodySm text-green-darkest outline-none placeholder:text-gray-semidark"
+          className="h-9 min-w-0 flex-1 bg-transparent text-bodyMd text-green-darkest caret-green-semidark outline-none placeholder:text-gray-semidark/50"
         />
-        <div className="min-w-0 max-w-[40%] shrink-0">{children}</div>
+        <span
+          className={`shrink-0 select-none text-caption tabular-nums ${
+            title.length >= TODO_CONTENT_MAX_LENGTH * 0.9
+              ? "font-semibold text-tomato"
+              : "text-gray-semidark/60"
+          }`}
+        >
+          {title.length}/{TODO_CONTENT_MAX_LENGTH}
+        </span>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
+        <div className="min-w-0 flex-1">{children}</div>
         {onDelete && (
           <button
             type="button"
             onClick={onDelete}
             aria-label="삭제"
-            className="flex items-center justify-center text-red-400/80 hover:text-red-500"
+            title="삭제"
+            className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full text-tomato transition-colors hover:bg-tomato/10"
           >
-            <Trash2 size={16} />
+            <Trash2 size={15} />
           </button>
         )}
-        <span className="text-caption text-gray-semidark select-none">
-          {title.length}/{TODO_CONTENT_MAX_LENGTH}
-        </span>
-        <div className="flex-1" />
         <button
           type="button"
           onClick={onCancel}
-          aria-label="취소"
-          className="flex items-center justify-center text-gray-semidark hover:text-green-darkest"
+          className="h-7 shrink-0 cursor-pointer rounded-full px-2.5 text-bodySm font-medium text-gray-semidark transition-colors hover:bg-gray-normal/60"
         >
-          <X size={16} />
+          취소
         </button>
         <button
           type="button"
           onClick={onSubmit}
-          disabled={!title.trim() || title.length > TODO_CONTENT_MAX_LENGTH}
-          aria-label="저장"
-          className="flex items-center justify-center text-green-dark disabled:text-gray-semidark"
+          disabled={!title.trim()}
+          className="h-7 shrink-0 cursor-pointer rounded-full bg-green-semidark px-3.5 text-bodySm font-semibold text-white transition-colors hover:bg-green-dark disabled:cursor-not-allowed disabled:bg-gray-normal disabled:text-gray-semidark/60"
         >
-          <Check size={16} />
+          {onDelete ? "저장" : "추가"}
         </button>
       </div>
     </div>

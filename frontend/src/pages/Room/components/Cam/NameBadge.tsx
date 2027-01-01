@@ -9,18 +9,18 @@ export const NameBadge: React.FC<NameBadgeProps> = ({
 }) => {
     return (
         <div className="inline-flex min-w-0 items-center gap-1.5 text-white select-none">
-            <div className="flex min-w-0 items-center gap-1 rounded-full bg-gray-dark px-3 py-1 font-light">
+            <div className="flex min-w-0 items-center gap-1 rounded-full bg-gray-darkest/60 px-3 py-1 font-light backdrop-blur-md">
                 <button
                     onClick={onToggleMute}
                     className="flex shrink-0 items-center justify-center w-5 h-5"
                 >
                     {isMuted ? (
-                    <MicOff className="text-white w-5 h-5" strokeWidth={1.5}/>
+                    <MicOff className="text-white w-4.5 h-4.5" strokeWidth={1.5}/>
                     ) : (
-                    <Mic className="text-white w-5 h-5" strokeWidth={1.5}/>
+                    <Mic className="text-white w-4.5 h-4.5" strokeWidth={1.5}/>
                     )}
                 </button>
-                <span className="truncate text-base" title={name}>{name}</span>
+                <span className="truncate text-[15px]" title={name}>{name}</span>
             </div>
         </div>
     );

@@ -14,8 +14,7 @@ import {
   toDateKey,
   weekdayIndexMondayFirst,
   weeklyAddButtonClass,
-  weeklyDayHeaderClass,
-  weeklyListPanelClass,
+  weeklyDayPanelClass,
 } from "./weeklyTodo";
 
 type TodoWeekHeaderProps = {
@@ -37,10 +36,20 @@ export function TodoWeekHeader({
 }: TodoWeekHeaderProps) {
   const navUnitLabel = navUnit === "day" ? "날" : "주";
   return (
-    <div className="z-30 shrink-0 border-b border-white/10 bg-gray-darkest py-2 pb-3">
+    <div className="z-30 shrink-0 bg-gray-darkest pb-3 pt-2">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h2 className="font-semibold text-white text-h3">{monthHeading}</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-white">
+            {monthHeading.split(/(\d+년)/).map((part, index) =>
+              /년$/.test(part) ? (
+                <span key={index} className="font-medium text-white/40">
+                  {part}
+                </span>
+              ) : (
+                part
+              ),
+            )}
+          </h2>
           {fetchStatus === "loading" ? (
             <LoaderCircle
               className="h-5 w-5 animate-spin text-white/75"
@@ -55,25 +64,25 @@ export function TodoWeekHeader({
           <button
             type="button"
             onClick={onPrevWeek}
-            className="rounded-lg p-2 text-[#D6FDE5]/70 transition hover:bg-white/10 hover:text-[#D6FDE5]"
+            className="cursor-pointer rounded-full p-2 text-white/50 transition hover:bg-white/10 hover:text-white"
             aria-label={`이전 ${navUnitLabel}`}
           >
-            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
+            <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onClick={onGoToday}
-            className="rounded-lg px-3 py-1.5 text-bodyMd font-semibold text-[#82C397] transition hover:bg-white/10 hover:text-[#D6FDE5]"
+            className="cursor-pointer rounded-full bg-white/[0.07] px-4 py-1.5 text-bodyMd font-medium text-white/85 transition hover:bg-white/[0.12] hover:text-white"
           >
             오늘
           </button>
           <button
             type="button"
             onClick={onNextWeek}
-            className="rounded-lg p-2 text-[#D6FDE5]/70 transition hover:bg-white/10 hover:text-[#D6FDE5]"
+            className="cursor-pointer rounded-full p-2 text-white/50 transition hover:bg-white/10 hover:text-white"
             aria-label={`다음 ${navUnitLabel}`}
           >
-            <ChevronRight className="w-5 h-5" strokeWidth={2} />
+            <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
       </div>
@@ -158,7 +167,7 @@ export default function TodoWeekGrid({
   return (
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col pt-3">
       <div
-        className={`grid min-h-0 flex-1 grid-rows-1 gap-2 ${gridColsClassForCount(columnCount)}`}
+        className={`grid min-h-0 flex-1 grid-rows-1 gap-2.5 ${gridColsClassForCount(columnCount)}`}
       >
         {weekDays.map((day) => {
           const key = toDateKey(day);
@@ -181,84 +190,66 @@ export default function TodoWeekGrid({
             .filter((t) => t.dueDate === key)
             .sort(compareTodoDisplayOrder);
           const isToday = isSameCalendarDay(day, today);
-          const isSaturday = weekdayIndex === 5;
-          const isSunday = weekdayIndex === 6;
-
-          const listPanelClass = weeklyListPanelClass(
-            isToday,
-            isSaturday,
-            isSunday,
-          );
-          const dayHeaderClass = weeklyDayHeaderClass(
-            isToday,
-            isSaturday,
-            isSunday,
-          );
-          const addBtnClass = weeklyAddButtonClass(
-            isToday,
-            isSaturday,
-            isSunday,
-          );
+          const doneCount = dayTodos.filter((t) => t.completed).length;
+          const isComposing = quickAdd.pendingDueDate === key;
 
           return (
             <div
               key={key}
-              className="relative flex h-full min-h-0 w-full min-w-0 flex-col gap-2"
+              className={`group/day relative flex h-full min-h-0 w-full min-w-0 flex-col transition-shadow ${weeklyDayPanelClass(isToday)} ${
+                dragOverDateKey === key
+                  ? "ring-1 ring-inset ring-green-normal/70"
+                  : "surface-lit"
+              }`}
             >
-              <div className={`group/day-head ${dayHeaderClass}`}>
-                <div className="flex items-center justify-between gap-2 px-4 py-3.5">
+              <div className="shrink-0">
+                <div className="flex items-center justify-between gap-2 px-4 pb-1.5 pt-3.5">
                   <div
-                    className="flex min-w-0 flex-1 items-baseline gap-2 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
                     aria-label={`${WEEKDAY_KO[weekdayIndex]}요일 ${day.getDate()}일`}
                   >
                     <span
-                      className={`shrink-0 text-h3 font-bold tabular-nums leading-none ${
+                      className={`shrink-0 font-semibold leading-none tabular-nums ${
                         isToday
-                          ? "text-[#EDFFF4]"
-                          : isSaturday
-                            ? "text-[#e3f0ff]"
-                            : isSunday
-                              ? "text-[#fff0ee]"
-                              : "text-white"
+                          ? "grid h-7 min-w-7 place-items-center rounded-full bg-green-normal px-1 text-[15px] text-green-darkest"
+                          : "flex h-7 items-center text-h4 text-white/90"
                       }`}
                     >
                       {day.getDate()}
                     </span>
                     <span
-                      className={`min-w-0 text-[11px] font-semibold tracking-wide ${
-                        isToday
-                          ? "text-green-light"
-                          : isSaturday
-                            ? "font-bold text-[#9ec8f0]"
-                            : isSunday
-                              ? "font-bold text-[#fab4b1]"
-                              : "text-white/55"
+                      className={`min-w-0 text-bodySm ${
+                        isToday ? "text-green-light" : "text-white/45"
                       }`}
                     >
                       {WEEKDAY_KO[weekdayIndex]}
                     </span>
                   </div>
-                  {onAddTodoForDate ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onAddTodoForDate(key);
-                      }}
-                      className={addBtnClass}
-                      aria-label={`${key}에 투두 추가`}
+                  {dayTodos.length > 0 ? (
+                    <span
+                      className={`shrink-0 text-bodySm tabular-nums ${
+                        isToday ? "text-green-light/80" : "text-white/35"
+                      }`}
+                      aria-label={`${dayTodos.length}개 중 ${doneCount}개 완료`}
                     >
-                      <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    </button>
+                      {doneCount}/{dayTodos.length}
+                    </span>
                   ) : null}
+                </div>
+                <div
+                  aria-hidden
+                  className="mx-4 mb-1.5 mt-1 h-[3px] overflow-hidden rounded-full bg-white/[0.07]"
+                >
+                  <div
+                    className={`h-full rounded-full transition-[width] duration-500 ease-out ${isToday ? "bg-green-normal" : "bg-green-normal/45"}`}
+                    style={{
+                      width: `${dayTodos.length > 0 ? (doneCount / dayTodos.length) * 100 : 0}%`,
+                    }}
+                  />
                 </div>
               </div>
               <div
-                className={`relative z-[1] flex min-h-0 flex-1 flex-col ${listPanelClass} ${
-                  dragOverDateKey === key
-                    ? "ring-2 ring-[#82C397]/55 ring-inset"
-                    : ""
-                }`}
+                className="relative z-[1] flex min-h-0 flex-1 flex-col"
                 onDragOver={(e) => {
                   e.preventDefault();
                   e.dataTransfer.dropEffect = "move";
@@ -280,26 +271,27 @@ export default function TodoWeekGrid({
                   setDragOverDateKey(null);
                 }}
               >
-                <DayTodoScrollList>
-                {quickAdd.pendingDueDate === key ? (
-                  <li className="shrink-0">
-                    <TodoComposeBlock
-                      variant="create"
-                      dueDate={key}
-                      isDueDateToday={isToday}
-                      onCancel={quickAdd.onCancel}
-                      onSubmit={quickAdd.onSubmit}
-                      {...composePicker}
-                    />
-                  </li>
-                ) : null}
+                <DayTodoScrollList
+                  footer={
+                    onAddTodoForDate && !isComposing ? (
+                      <button
+                        type="button"
+                        onClick={() => onAddTodoForDate(key)}
+                        className={weeklyAddButtonClass(isToday)}
+                        aria-label={`${day.getMonth() + 1}월 ${day.getDate()}일에 할 일 추가`}
+                      >
+                        <Plus className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                        할 일 추가
+                      </button>
+                    ) : null
+                  }
+                >
                 {dayTodos.map((t) =>
                   editingTodoId === t.id ? (
                     <li key={t.id} className="shrink-0">
                       <TodoComposeBlock
                         variant="edit"
                         todo={t}
-                        isDueDateToday={isToday}
                         onCancel={onCancelEdit}
                         onSubmit={(item) => onUpdateTodo(t.id, item)}
                         onDelete={() => onDeleteTodo(t.id)}
@@ -319,6 +311,17 @@ export default function TodoWeekGrid({
                     />
                   ),
                 )}
+                {isComposing ? (
+                  <li className="shrink-0">
+                    <TodoComposeBlock
+                      variant="create"
+                      dueDate={key}
+                      onCancel={quickAdd.onCancel}
+                      onSubmit={quickAdd.onSubmit}
+                      {...composePicker}
+                    />
+                  </li>
+                ) : null}
                 </DayTodoScrollList>
               </div>
             </div>

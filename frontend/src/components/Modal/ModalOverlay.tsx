@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { useModalContext } from "./index";
 
 type ModalOverlayProps = {
@@ -8,10 +9,13 @@ export function ModalOverlay({ className = "" }: ModalOverlayProps) {
   const { onClose } = useModalContext();
 
   return (
-    <button
+    <motion.button
       type="button"
+      tabIndex={-1}
       aria-label="오버레이 닫기"
-      className={`absolute inset-0 bg-black/80 ${className}`}
+      variants={{ closed: { opacity: 0 }, open: { opacity: 1 } }}
+      transition={{ duration: 0.18 }}
+      className={`absolute inset-0 bg-[#0d0f14]/65 backdrop-blur-[6px] ${className}`}
       onClick={onClose}
     />
   );

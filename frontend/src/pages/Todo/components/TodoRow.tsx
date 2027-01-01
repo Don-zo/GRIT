@@ -1,11 +1,7 @@
 import type { DragEvent } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import CustomCheckbox from "@/components/Checkbox";
-import {
-  tagEmptyLabel,
-  tagListChipClass,
-  tagListEmptyChipClass,
-} from "@/pages/Todo/components/Tag/tagStyles";
+import { tagListTextClass } from "@/pages/Todo/components/Tag/tagStyles";
 import { DND_TODO_MIME } from "./weeklyTodo";
 import type { TodoItem, TodoRowProps } from "./types";
 
@@ -28,7 +24,7 @@ function TodoRowActions({
   onDeleteTodo: (id: string) => void;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-0.5 opacity-0 pointer-events-none transition group-hover/row:pointer-events-auto group-hover/row:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
+    <div className="absolute right-1 top-1 flex shrink-0 items-center gap-1 rounded-lg bg-gray-dark px-1.5 py-1 opacity-0 shadow-md pointer-events-none transition pointer-coarse:static pointer-coarse:bg-transparent pointer-coarse:px-0 pointer-coarse:shadow-none group-hover/row:pointer-events-auto group-hover/row:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
       <button
         type="button"
         onClick={() => onEditTodo(todo)}
@@ -86,42 +82,30 @@ export default function TodoRow({
       draggable={Boolean(weekDnD)}
       onDragStart={weekDnD ? onWeekDragStart : undefined}
       onDragEnd={weekDnD ? weekDnD.onDragEnd : undefined}
-      className={`group/row relative rounded-md px-2 py-1.5 transition ${
-        isEditing
-          ? "bg-white/[0.06] ring-1 ring-inset ring-[#82C397]/45"
-          : ""
-      } ${weekDnD ? "cursor-grab active:cursor-grabbing" : ""} ${
-        done ? "opacity-55" : ""
-      }`}
+      className={`group/row relative flex items-start gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-white/5 ${
+        isEditing ? "bg-white/[0.06]" : ""
+      } ${weekDnD ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
-      <div className="flex flex-col w-full min-w-0 gap-1">
-        <div className="flex w-full min-w-0 items-start justify-between gap-1.5">
-          <div className="flex min-w-0 flex-1 items-start gap-1.5">
-            <div className="shrink-0 pt-0.5">{checkboxEl}</div>
-            {catLabel ? (
-              <span className={tagListChipClass(done)}>{catLabel}</span>
-            ) : (
-              <span className={tagListEmptyChipClass(done)}>
-                {tagEmptyLabel}
-              </span>
-            )}
-          </div>
-          <TodoRowActions
-            todo={todo}
-            onEditTodo={onEditTodo}
-            onDeleteTodo={onDeleteTodo}
-          />
-        </div>
+      <div className="shrink-0 pt-px">{checkboxEl}</div>
+      <div className="min-w-0 flex-1">
         <p
-          className={`w-full min-w-0 max-w-full whitespace-pre-wrap break-words text-bodySm leading-snug pl-[calc(1rem+0.5rem)] ${
+          className={`whitespace-pre-wrap break-keep text-bodyMd [overflow-wrap:anywhere] leading-snug transition-colors ${
             done
-              ? "text-white/40 line-through decoration-white/30"
+              ? "text-white/35 line-through decoration-white/25"
               : "text-white/90"
           }`}
         >
           {todo.title}
         </p>
+        {catLabel ? (
+          <span className={tagListTextClass(done)}># {catLabel}</span>
+        ) : null}
       </div>
+      <TodoRowActions
+        todo={todo}
+        onEditTodo={onEditTodo}
+        onDeleteTodo={onDeleteTodo}
+      />
     </li>
   );
 }

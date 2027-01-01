@@ -1,24 +1,24 @@
-import React from "react";
+import type { ReactNode } from "react";
 
 type CustomBtnProps = {
-  icon: React.ReactNode;
+  icon: ReactNode;
+  label: string;
   onClick?: () => void;
   disabled?: boolean;
   bgColor?: string;
   className?: string;
   isToggle?: boolean;
   isActive?: boolean;
-  activeIcon?: React.ReactNode;
+  activeIcon?: ReactNode;
   activeBgColor?: string;
-  variant?: "solid" | "ghost";
   iconColor?: string;
-  activeIconColor?: string;
-  spin?: boolean;
-  label?: React.ReactNode;
+  hideTooltip?: boolean;
+  isPopupTrigger?: boolean;
 };
 
 export default function CustomBtn({
   icon,
+  label,
   onClick,
   disabled = false,
   bgColor = "bg-gray-dark",
@@ -27,58 +27,36 @@ export default function CustomBtn({
   isActive = false,
   activeIcon,
   activeBgColor,
-  variant = "solid",
   iconColor = "text-white",
-  activeIconColor,
-  spin = false,
-  label,
+  hideTooltip = false,
+  isPopupTrigger = false,
 }: CustomBtnProps) {
-  const currentIcon = isToggle && isActive && activeIcon ? activeIcon : icon;
-
-  let appliedBg =
-    isToggle && isActive && activeBgColor ? activeBgColor : bgColor;
-
-  if (variant === "ghost") {
-    appliedBg = "bg-transparent hover:bg-gray-700/30";
-  }
-
-  const currentIconColor =
-    isToggle && isActive && activeIconColor ? activeIconColor : iconColor;
-
-  const spinClass = spin ? "animate-spin" : "";
-  const iconSizeClass = variant === "ghost" ? "scale-150" : "scale-120";
-
-  const button = (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={`
-        flex items-center justify-center
-        p-[19px] rounded-[20px]
-        transition-all active:scale-[0.96]
-        disabled:opacity-50 disabled:cursor-not-allowed
-        ${appliedBg} ${className}
-      `}
-    >
-      <span
-        className={`flex items-center ${currentIconColor} ${iconSizeClass} ${spinClass}`}
-      >
-        {currentIcon}
-      </span>
-    </button>
-  );
-
-  if (!label) {
-    return button;
-  }
+  const active = isToggle && isActive;
 
   return (
-    <div className="flex items-center gap-1">
-      <div className="flex gap-3 item-center text-bodyLg text-green-normal select-none">
-        <div className="font-bold">{label}</div>
-        <div>재생 중···</div>
-      </div>
-      {button}
+    <div className="group/btn relative">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={label}
+        aria-expanded={isPopupTrigger ? isActive : undefined}
+        className={`flex cursor-pointer items-center justify-center rounded-[20px] p-[19px] outline-none transition-all hover:brightness-115 focus-visible:ring-2 focus-visible:ring-white/70 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 ${
+          active && activeBgColor ? activeBgColor : bgColor
+        } ${className}`}
+      >
+        <span className={`flex scale-120 items-center ${iconColor}`}>
+          {active && activeIcon ? activeIcon : icon}
+        </span>
+      </button>
+      {!hideTooltip && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute bottom-full left-1/2 z-60 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-gray-dark px-2.5 py-1.5 text-bodySm font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover/btn:opacity-100 group-has-focus-visible/btn:opacity-100"
+        >
+          {label}
+        </span>
+      )}
     </div>
   );
 }

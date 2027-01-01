@@ -4,6 +4,7 @@ interface CustomCheckboxProps {
   label?: string;
   ariaLabel?: string;
   size?: "md" | "sm";
+  disabled?: boolean;
 }
 
 export default function CustomCheckbox({
@@ -12,26 +13,28 @@ export default function CustomCheckbox({
   label,
   ariaLabel,
   size = "md",
+  disabled = false,
 }: CustomCheckboxProps) {
   const isSm = size === "sm";
   const boxClass = isSm
-    ? "h-4 w-4 rounded-full border-[0.5px] border-green-semidark bg-white"
-    : "h-5 w-5 rounded-full border-[0.5px] border-green-semidark bg-white";
-  const svgSize = isSm ? 14 : 18;
+    ? `h-4 w-4 rounded-full border ${checked ? "border-green-semidark bg-green-semidark" : "border-white/35 hover:border-green-normal"}`
+    : `h-5 w-5 rounded-full border ${checked ? "border-green-semidark bg-green-semidark" : "border-green-semidark/50"} ${disabled ? "" : "hover:border-green-semidark"}`;
+  const svgSize = isSm ? 12 : 15;
 
   return (
     <button
       type="button"
       onClick={() => onChange(!checked)}
+      disabled={disabled}
       aria-label={ariaLabel}
-      className="flex min-w-0 flex-1 cursor-pointer select-none items-start gap-2"
+      aria-pressed={checked}
+      className="flex min-w-0 flex-1 cursor-pointer select-none items-start gap-2 disabled:cursor-default"
     >
       <div
         className={`
           flex shrink-0 items-center justify-center mt-0.5
           ${boxClass}
           transition-all duration-200 ease-out
-          ${checked ? "scale-110" : "scale-100"}
         `}
       >
         <svg
@@ -39,8 +42,8 @@ export default function CustomCheckbox({
           height={svgSize}
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#3E7358"
-          strokeWidth="2"
+          stroke="#D6FDE5"
+          strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
           className={`
@@ -59,7 +62,7 @@ export default function CustomCheckbox({
             min-w-0 break-words text-left transition-all duration-200 ease-out text-bodyMd
             ${
               checked
-                ? "text-gray-semidark line-through decoration-gray-semidark/60"
+                ? "text-gray-semidark/60 line-through decoration-gray-semidark/40"
                 : "text-gray-darkest"
             }
           `}

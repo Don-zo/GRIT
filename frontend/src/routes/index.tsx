@@ -5,6 +5,7 @@ import LandingPage from "@/pages/Landing";
 import SignupPage from "@/pages/Signup";
 import GoogleOAuthRedirectPage from "@/pages/OAuthRedirect";
 import TodoPage from "@/pages/Todo";
+import NotFoundPage from "@/pages/NotFound";
 import { PATHS } from "@/routes/path";
 
 export const router = createBrowserRouter([
@@ -28,5 +29,9 @@ export const router = createBrowserRouter([
   {
     path: PATHS.GOOGLE_OAUTH_REDIRECT,
     element: <GoogleOAuthRedirectPage />,
+  },
+  {
+    path: "*",
+    element: <NotFoundPage />,
   },
 ]);

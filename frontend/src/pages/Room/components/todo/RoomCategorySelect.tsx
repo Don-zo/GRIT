@@ -76,7 +76,7 @@ export default function RoomCategorySelect({
           등록된 카테고리가 없어요.
         </p>
       ) : (
-        <ul className="list-none max-h-[16rem] overflow-y-auto py-1">
+        <ul className="scroll-on-light list-none max-h-[16rem] overflow-y-auto py-1">
           {categories.map((c) => {
             const active = c.id === categoryId;
             return (

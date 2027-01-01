@@ -8,6 +8,7 @@ import { todoApi } from "@/apis/domains/todo/api";
 import { userApi } from "@/apis/domains/user/api";
 import { getAccessToken } from "@/utils/tokenStorage";
 import { PATHS } from "@/routes/path";
+import ProgressRing from "@/components/ProgressRing";
 
 const DAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 // 오른쪽 끝 막대는 툴팁이 카드 밖으로 나가지 않도록 왼쪽에 표시
@@ -82,6 +83,8 @@ export function AchievementCard({
   onOpenTodos,
 }: AchievementCardProps) {
   const resolvedTodayProgress = data?.today.achievementRate ?? 0;
+  const todayTotal = data?.today.totalCount ?? 0;
+  const todayDone = data?.today.doneCount ?? 0;
   const resolvedWeeklyData: WeeklyItem[] =
     data?.last7Days.map((item) => ({
       day: DAY_LABELS[dayjs(item.date).day()] ?? "",
@@ -92,102 +95,102 @@ export function AchievementCard({
 
   return (
     <div
-      className={`flex min-h-64 w-full flex-col self-stretch p-5 select-none sm:p-6 lg:w-1/2 ${embedded ? "" : "rounded-2xl bg-home-card"}`}
+      className={`flex w-full flex-col p-5 select-none sm:p-6 lg:w-1/2 ${embedded ? "" : "rounded-2xl bg-home-card surface-lit"}`}
     >
-      <div className="mb-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <Trophy className="h-6 w-6 shrink-0 text-home-accent" strokeWidth={2} />
-            <span className="break-keep text-bodyLg [overflow-wrap:anywhere]">
-              {title}
-            </span>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="text-bodyLg">
-              {data ? `${resolvedTodayProgress}%` : "—"}
-            </span>
-            {onOpenTodos && (
-              <button
-                type="button"
-                onClick={onOpenTodos}
-                aria-label="할 일로 이동"
-                className="shrink-0"
-              >
-                <ChevronRight
-                  className="h-5 w-5 cursor-pointer text-white"
-                  strokeWidth={2}
-                />
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="h-4 w-full overflow-hidden rounded-full bg-home-track">
-          <div
-            className="h-full rounded-full bg-green-normal transition-all duration-600"
-            style={{ width: `${resolvedTodayProgress}%` }}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Trophy
+            className="h-4.5 w-4.5 shrink-0 text-home-accent"
+            strokeWidth={1.75}
           />
+          <span className="break-keep text-[15px] text-white/80 [overflow-wrap:anywhere]">
+            {title}
+          </span>
         </div>
+        {onOpenTodos && (
+          <button
+            type="button"
+            onClick={onOpenTodos}
+            aria-label="투두로 이동"
+            title="투두로 이동"
+            className="-mr-1.5 grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-white/45 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <ChevronRight className="h-4.5 w-4.5" strokeWidth={1.75} />
+          </button>
+        )}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="mb-2 mt-2 flex items-center justify-between">
-          <h3 className="text-bodyMd">지난 7일간 기록</h3>
-          {isLoading && (
-            <span className="text-caption">로딩 중…</span>
-          )}
-          {isError && !isLoading && (
-            <span className="text-caption font-semibold text-red-300">조회 실패</span>
-          )}
-        </div>
-        <div className="flex min-h-0 flex-1 items-center gap-2 py-3">
-          {resolvedWeeklyData.map((item, index) => {
-            const hasTodos = (item.totalCount ?? 0) > 0;
-            const isFlipped = index >= TOOLTIP_FLIP_INDEX;
-            return (
-              <div
-                key={index}
-                tabIndex={0}
-                className="group relative flex h-full max-h-36 min-h-0 flex-1 flex-col items-center gap-2 outline-none"
-              >
-                <div className="relative flex min-h-20 w-5 flex-1 flex-col justify-end overflow-hidden rounded-full bg-home-track">
-                  <div
-                    className="w-full rounded-full bg-green-normal transition-all duration-600"
-                    style={{ height: `${item.progress}%` }}
-                  />
-                </div>
-                <span className="shrink-0 text-bodySm">
-                  {item.day}
-                </span>
+      <div className="mt-6 flex flex-1 items-center gap-6 sm:gap-10">
+        <ProgressRing value={resolvedTodayProgress} size={128} thickness={9}>
+          <span className="text-[28px] font-semibold leading-none tracking-tight tabular-nums">
+            {data ? resolvedTodayProgress : "–"}
+            <span className="ml-0.5 text-bodyMd font-medium text-white/50">
+              %
+            </span>
+          </span>
+          <span className="mt-1.5 text-bodySm text-white/50">
+            {todayTotal > 0 ? `${todayDone}/${todayTotal} 완료` : "할 일 없음"}
+          </span>
+        </ProgressRing>
 
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between text-bodySm text-white/50">
+            <h3>지난 7일</h3>
+            {isLoading && <span>불러오는 중…</span>}
+            {isError && !isLoading && (
+              <span className="text-[#f0a09b]">조회 실패</span>
+            )}
+          </div>
+          <div className="mt-4 flex items-end">
+            {resolvedWeeklyData.map((item, index) => {
+              const hasTodos = (item.totalCount ?? 0) > 0;
+              const isFlipped = index >= TOOLTIP_FLIP_INDEX;
+              return (
                 <div
-                  role="tooltip"
-                  className={`pointer-events-none invisible absolute top-1/2 z-10 -translate-y-1/2 whitespace-nowrap rounded-xl border border-white/30 bg-[#1e2228] px-3 py-2 text-left opacity-0 transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100 ${
-                    isFlipped
-                      ? "right-[calc(50%+18px)]"
-                      : "left-[calc(50%+18px)]"
-                  }`}
+                  key={index}
+                  tabIndex={0}
+                  className="group relative flex flex-1 flex-col items-center gap-2.5 outline-none"
                 >
+                  <div className="relative flex h-20 w-2 flex-col justify-end overflow-hidden rounded-full bg-white/10 transition-colors group-hover:bg-white/20">
+                    <div
+                      className="w-full rounded-full bg-gradient-to-t from-green-semidark to-green-normal transition-all duration-600"
+                      style={{ height: `${item.progress}%` }}
+                    />
+                  </div>
+                  <span className="shrink-0 text-bodySm text-white/50">
+                    {item.day}
+                  </span>
+
                   <div
-                    className={`absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45 bg-[#1e2228] ${
+                    role="tooltip"
+                    className={`pointer-events-none invisible absolute top-1/2 z-10 -translate-y-1/2 whitespace-nowrap rounded-xl border border-white/10 bg-[#1e2228] px-3 py-2 text-left opacity-0 transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100 ${
                       isFlipped
-                        ? "right-0 translate-x-1/2 border-t border-r border-white/30"
-                        : "left-0 -translate-x-1/2 border-b border-l border-white/30"
+                        ? "right-[calc(50%+18px)]"
+                        : "left-[calc(50%+18px)]"
                     }`}
-                  />
-                  <p className="text-caption text-gray-light">
-                    {item.dateLabel} ({item.day})
-                  </p>
-                  {hasTodos ? (
-                    <p className="text-bodySm font-semibold text-[#D6FDE5]">
-                      {item.progress}%
+                  >
+                    <div
+                      className={`absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45 bg-[#1e2228] ${
+                        isFlipped
+                          ? "right-0 translate-x-1/2 border-t border-r border-white/10"
+                          : "left-0 -translate-x-1/2 border-b border-l border-white/10"
+                      }`}
+                    />
+                    <p className="text-caption text-gray-light">
+                      {item.dateLabel} ({item.day})
                     </p>
-                  ) : (
-                    <p className="text-bodySm text-white">기록 없음</p>
-                  )}
+                    {hasTodos ? (
+                      <p className="text-bodySm font-semibold text-[#D6FDE5]">
+                        {item.progress}%
+                      </p>
+                    ) : (
+                      <p className="text-bodySm text-white">기록 없음</p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

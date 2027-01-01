@@ -3,7 +3,7 @@ import type { ActivityStatus, FriendDetail } from "@/apis/domains/friend/type";
 import FriendStatus from "./FriendStatus";
 import { statusInfo } from "./friendStatusInfo";
 import { useState } from "react";
-import { Plus, User, UserCog } from "lucide-react";
+import { Plus, UserRound, UserRoundCog } from "lucide-react";
 import { useMember } from "@/hooks/useMember";
 import AddFriendModal from "@/pages/Home/components/Modals/AddFriendModal";
 import FriendTooltip from "./FriendTooltip";
@@ -23,6 +23,7 @@ interface HoveredProfile {
   nickname: string;
   introduction: string;
   isFriend?: boolean;
+  isAction?: boolean;
 }
 
 export default function LeftSidebar({
@@ -41,15 +42,6 @@ export default function LeftSidebar({
   const myStatus = useOutletContext<ActivityStatus | null | undefined>();
   const myNickname = member?.nickname?.trim() || member?.email || "나";
   const myIntroduction = member?.introduction?.trim() ?? "";
-
-  const handleFriendManageModalOpen = () => {
-    onOpenFriendManage?.();
-  };
-
-  const handleAddFriend = () => {
-    setIsModalOpen(true);
-    onAddFriend?.();
-  };
 
   const [tooltipPosition, setTooltipPosition] = useState<{
     top: number;
@@ -75,16 +67,27 @@ export default function LeftSidebar({
     setTooltipPosition(null);
   };
 
+  const handleFriendManageModalOpen = () => {
+    handleMouseLeave();
+    onOpenFriendManage?.();
+  };
+
+  const handleAddFriend = () => {
+    handleMouseLeave();
+    setIsModalOpen(true);
+    onAddFriend?.();
+  };
+
   return (
-    <aside className="flex w-max min-w-full items-center bg-[#2E323A] sm:w-17 sm:min-w-0 sm:flex-col sm:py-5">
+    <aside className="flex w-max min-w-full items-center bg-[#2E323A] pb-2 pt-1 sm:w-full sm:min-w-0 sm:flex-col sm:py-5">
       <AddFriendModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
       />
 
       {isFriendsError && (
-        <p className="shrink-0 px-2 text-center text-[10px] text-red-300 sm:mb-2">
-          친구 목록을 불러오지 못했습니다
+        <p className="shrink-0 px-2 text-center text-[10px] text-[#f0a09b] break-keep sm:mb-2">
+          친구 목록을 불러오지 못했어요
         </p>
       )}
 
@@ -129,7 +132,7 @@ export default function LeftSidebar({
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <User size={22} className="text-white" />
+                    <UserRound size={22} strokeWidth={1.75} className="text-green-light" />
                   )}
                 </div>
                 {myStatus && <FriendStatus status={myStatus} badge />}
@@ -146,9 +149,17 @@ export default function LeftSidebar({
           type="button"
           onClick={handleFriendManageModalOpen}
           aria-label="친구 관리"
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#3E7358] border-none text-white hover:brightness-110 transition"
+          onMouseEnter={(e) =>
+            handleMouseEnter(e, {
+              nickname: "친구 관리",
+              introduction: "",
+              isAction: true,
+            })
+          }
+          onMouseLeave={handleMouseLeave}
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/[0.07] text-white/80 cursor-pointer hover:bg-white/15 hover:text-white transition"
         >
-          <UserCog size={21} className="translate-x-px" />
+          <UserRoundCog size={21} strokeWidth={1.75} className="translate-x-px" />
         </button>
 
         {friends.map((f) => {
@@ -193,7 +204,7 @@ export default function LeftSidebar({
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <User size={22} className="text-white" />
+                    <UserRound size={22} strokeWidth={1.75} className="text-green-light" />
                   )}
                 </div>
                 {f.activityStatus && (
@@ -209,7 +220,9 @@ export default function LeftSidebar({
             nickname={hovered.nickname}
             introduction={hovered.introduction}
             status={
-              hovered.isFriend
+              hovered.isAction
+                ? undefined
+                : hovered.isFriend
                 ? friends.find((f) => f.nickname === hovered.nickname)
                     ?.activityStatus
                 : (myStatus ?? undefined)
@@ -222,9 +235,17 @@ export default function LeftSidebar({
           type="button"
           onClick={handleAddFriend}
           aria-label="친구 추가"
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 sm:mb-2 text-white hover:bg-[#3E7358] transition"
+          onMouseEnter={(e) =>
+            handleMouseEnter(e, {
+              nickname: "친구 추가",
+              introduction: "",
+              isAction: true,
+            })
+          }
+          onMouseLeave={handleMouseLeave}
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/[0.07] sm:mb-2 text-white/80 cursor-pointer hover:bg-green-semidark hover:text-white transition"
         >
-          <Plus size={24} />
+          <Plus size={22} strokeWidth={1.75} />
         </button>
       </nav>
     </aside>

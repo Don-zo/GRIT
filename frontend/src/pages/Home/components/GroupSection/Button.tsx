@@ -4,21 +4,22 @@ interface ButtonProps {
   icon: ReactNode;
   label: string;
   onClick?: () => void;
-  className?: string;
+  variant?: "solid" | "ghost";
 }
 
-const Button = ({ icon, label, onClick, className = "" }: ButtonProps) => {
+const Button = ({ icon, label, onClick, variant = "solid" }: ButtonProps) => {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`
-                flex w-full items-center justify-center gap-6 rounded-2xl px-6 py-3 shadow-xl/20
-                bg-green-semidark hover:bg-green-dark transition-colors text-white font-medium ${className}
-            `}
+      className={`flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full pl-3.5 pr-4.5 text-bodyMd font-medium text-white transition ${
+        variant === "solid"
+          ? "bg-green-semidark hover:brightness-115"
+          : "bg-white/[0.07] hover:bg-white/[0.12]"
+      }`}
     >
-      <div className="flex items-center justify-center">{icon}</div>
-
-      <span className="text-base">{label}</span>
+      {icon}
+      <span className="whitespace-nowrap">{label}</span>
     </button>
   );
 };

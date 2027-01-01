@@ -6,8 +6,7 @@ import { QUERY_KEYS } from "@/apis/constants/queryKeys";
 import { friendApi } from "@/apis/domains/friend/api";
 import { Header } from "@/components/Header";
 import GroupSection from "@/pages/Home/components/GroupSection/GroupSection";
-import MyAchievementCard from "@/pages/Home/components/AchievementCard";
-import MyProfileCard from "@/pages/Home/components/ProfileCard";
+import MyOverview from "@/pages/Home/components/MyOverview";
 import FriendInfoSection from "@/pages/Home/components/FriendInfoSection";
 import LeftSidebar from "@/pages/Home/components/LeftSidebar";
 import FriendManageModal from "@/pages/Home/components/Modals/FriendManageModal";
@@ -42,8 +41,8 @@ const HomePage = () => {
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-gray-darkest pt-[65px]">
       <Header variant="dark" alwaysVisible />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row">
-        <aside className="w-full shrink-0 bg-[#2E323A] py-3 sm:w-17 sm:py-5">
-          <div className="overflow-x-auto sm:h-full sm:overflow-x-hidden sm:overflow-y-auto">
+        <aside className="w-full shrink-0 bg-[#2E323A] pb-1.5 pt-2 sm:w-17 sm:py-5">
+          <div className="scroll-edge-x overflow-x-auto sm:scroll-edge-y sm:h-full sm:overflow-x-hidden sm:overflow-y-auto sm:[scrollbar-gutter:stable_both-edges]">
             <LeftSidebar
               friends={friends}
               isFriendsError={isFriendsError}
@@ -59,12 +58,11 @@ const HomePage = () => {
         </aside>
         <div
           data-scroll-container
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
         >
           <div className="mx-auto w-full max-w-[1180px] px-4 pb-16 sm:px-6 md:px-10 lg:px-16">
-            <div className="mt-6 flex flex-col-reverse items-stretch justify-center gap-4 text-white sm:mt-8 md:mt-12 lg:mt-18 lg:flex-row">
-              <MyAchievementCard />
-              <MyProfileCard
+            <div className="mt-6 sm:mt-8 md:mt-10 lg:mt-12">
+              <MyOverview
                 initialSettingsOpen={shouldOpenProfileSetup}
                 oauthFirstTimeUser={oauthFirstTimeUser}
               />

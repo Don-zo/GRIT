@@ -1,20 +1,20 @@
-import { Loader2 } from "lucide-react";
+import { Camera, Loader2, UserRound } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToastContext } from "@/contexts/ToastContext";
 import { userApi } from "@/apis/domains/user/api";
 import { fileApi } from "@/apis/domains/file/api";
+import ActionButton from "@/components/ActionButton";
 import Modal from "@/components/Modal";
-import { Divider } from "@/components/Divider";
 import { FormInput } from "@/components/FormInput";
 import { ImageUploader } from "@/components/ImageUploader";
 import { QUERY_KEYS } from "@/apis/constants/queryKeys";
 import WeeklyStudyGoalPicker from "@/pages/Home/components/Modals/WeeklyStudyGoalPicker";
 import {
-  normalizeStudyGoalMinutes,
-  parseStudyGoal,
-  serializeStudyGoal,
-} from "@/utils/studyGoalTime";
+  getProfileImageName,
+  stripProfileImagePrefix,
+} from "@/utils/profileImage";
+import { parseStudyGoal, serializeStudyGoal } from "@/utils/studyGoalTime";
 
 type ProfileSettingsModalProps = {
   open: boolean;
@@ -22,26 +22,9 @@ type ProfileSettingsModalProps = {
   isInitialProfile: boolean;
 };
 
-const getImageNameFromUrl = (imageUrl?: string | null): string | null => {
-  if (!imageUrl) return null;
-
-  try {
-    const { pathname } = new URL(imageUrl);
-    const imageName = decodeURIComponent(
-      pathname.startsWith("/") ? pathname.slice(1) : pathname,
-    );
-    return imageName || null;
-  } catch {
-    return null;
-  }
-};
-
-const stripProfileImagesPrefix = (imageName?: string | null): string | null => {
-  if (!imageName) return null;
-  return imageName.startsWith("profile-images/")
-    ? imageName.replace("profile-images/", "")
-    : imageName;
-};
+const sectionTitleClass = "text-bodyLg font-semibold";
+const sectionDescriptionClass =
+  "mt-1 break-keep text-[13px] text-white/45";
 
 export default function ProfileSettingsModal({
   open,
@@ -85,7 +68,7 @@ export default function ProfileSettingsModal({
     setDDayDate(member.dDayDate ?? "");
     setDDayTitle(member.dDayTitle ?? "");
     setStudyGoalHours(hours);
-    setStudyGoalMinutes(normalizeStudyGoalMinutes(minutes));
+    setStudyGoalMinutes(minutes);
     setImageFile(null);
     setIsImageRemoved(false);
     setNicknameCheckResult(null);
@@ -97,15 +80,15 @@ export default function ProfileSettingsModal({
     mutationFn: async () => {
       const trimmedNickname = nickname.trim();
 
-      if (!trimmedNickname) throw new Error("닉네임을 입력해주세요");
-      if (!introduction) throw new Error("소개를 입력해주세요");
+      if (!trimmedNickname) throw new Error("닉네임을 입력해 주세요.");
+      if (!introduction) throw new Error("한 줄 소개를 입력해 주세요.");
 
       const weeklyStudyTimeGoal = serializeStudyGoal(
         studyGoalHours,
         studyGoalMinutes,
       );
 
-      let imageName = stripProfileImagesPrefix(getImageNameFromUrl(member?.imageUrl));
+      let imageName = getProfileImageName(member?.imageUrl);
 
       if (isImageRemoved) {
         imageName = null;
@@ -116,7 +99,7 @@ export default function ProfileSettingsModal({
           imageFile,
           userApi.getPresignedInfo,
         );
-        imageName = stripProfileImagesPrefix(uploadedImageName);
+        imageName = stripProfileImagePrefix(uploadedImageName);
       }
 
       const payload = {
@@ -135,14 +118,17 @@ export default function ProfileSettingsModal({
       return userApi.update(payload);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.member.me });
-      notify("프로필이 저장되었습니다.", "success");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.member.me }),
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.studyTime.me }),
+      ]);
+      notify("프로필을 저장했어요.");
       onClose();
     },
     onError: (error) => {
       console.error("프로필 저장 에러", error);
       notify(
-        error instanceof Error ? error.message : "저장에 실패했습니다.",
+        error instanceof Error ? error.message : "저장하지 못했어요.",
         "error",
       );
     },
@@ -156,15 +142,15 @@ export default function ProfileSettingsModal({
         setNicknameCheckResult({
           isAvailable: data.isAvailable,
           message: data.isAvailable
-            ? "사용 가능한 닉네임입니다."
-            : "이미 사용중인 닉네임입니다.",
+            ? "사용할 수 있는 닉네임이에요."
+            : "이미 사용 중인 닉네임이에요.",
         });
       },
       onError: (error) => {
         console.log("닉네임 사용 불가", error);
         setNicknameCheckResult({
           isAvailable: false,
-          message: "오류가 발생했습니다. 다시 시도해주세요.",
+          message: "확인하지 못했어요. 다시 시도해 주세요.",
         });
       },
     });
@@ -189,137 +175,140 @@ export default function ProfileSettingsModal({
   return (
     <Modal isOpen={open} onClose={onClose}>
       <Modal.Overlay />
-      <Modal.Content>
+      <Modal.Content className="w-[480px]">
         <Modal.CloseButton />
 
-        <Modal.Header className="px-6 pt-6">
-          <Modal.Title />
+        <Modal.Header>
+          <Modal.Title
+            description={
+              isInitialProfile
+                ? "친구들에게 보일 프로필을 만들어 주세요."
+                : undefined
+            }
+          >
+            {isInitialProfile ? "반가워요!" : "내 정보 수정"}
+          </Modal.Title>
         </Modal.Header>
 
-        <Modal.Body className="w-full px-6">
+        <Modal.Body className="flex flex-col gap-9">
           {isError && (
-            <p className="mb-4 text-sm text-red-400">
-              내 정보를 불러오지 못했습니다.
+            <p role="alert" className="text-bodyMd text-[#f0a09b]">
+              내 정보를 불러오지 못했어요.
             </p>
           )}
-          <section className="w-full">
-            <h2 className="text-base font-semibold text-[#D6FDE5]">
-              개인 정보 설정
-            </h2>
-
-            <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-[180px_1fr]">
+          <section className="flex flex-col gap-5">
+            <div className="relative mx-auto mb-1 w-28">
               <ImageUploader
-                size={144}
                 initialImage={member?.imageUrl}
-                className="shadow-[0_14px_40px_rgba(0,0,0,0.35)]"
-                clearButtonClassName="-right-[-25px] -top-1 h-6 w-6"
+                className="h-28 w-28 rounded-full"
+                clearButtonClassName="right-0 top-0"
+                fallback={
+                  <span className="absolute inset-0 grid place-items-center bg-green-semidark text-green-light">
+                    <UserRound aria-hidden size={52} strokeWidth={1.25} />
+                  </span>
+                }
                 onImageChange={(file) => {
                   setImageFile(file);
                   setIsImageRemoved(file === null);
                 }}
               />
-              <div className="flex flex-col gap-4">
-                <div>
-                  <div className="flex items-end gap-2">
-                    <FormInput
-                      label="닉네임"
-                      type="text"
-                      value={nickname}
-                      maxLength={10}
-                      onChange={(e) => handleNicknameChange(e.target.value)}
-                      disabled={isFormDisabled}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleCheckNicknameDuplicate}
-                      disabled={isFormDisabled || isNicknameCheckPending}
-                      className="inline-flex h-12 min-w-[84px] shrink-0 items-center justify-center rounded-lg bg-[#3E7358] px-3 text-sm text-[#EDFFF4] transition hover:bg-emerald-800 disabled:opacity-50"
-                    >
-                      {isNicknameCheckPending ? (
-                        <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-                      ) : (
-                        "중복 확인"
-                      )}
-                    </button>
-                  </div>
-                  {nicknameCheckResult && (
-                    <p
-                      className={`mt-1.5 text-xs ${
-                        nicknameCheckResult.isAvailable
-                          ? "text-emerald-400"
-                          : "text-red-400"
-                      }`}
-                    >
-                      {nicknameCheckResult.message}
-                    </p>
-                  )}
-                </div>
-                <FormInput
-                  label="한 줄 소개"
-                  type="text"
-                  value={introduction}
-                  maxLength={40}
-                  onChange={(e) => setIntroduction(e.target.value)}
-                />
-              </div>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute bottom-0 right-0 grid h-8 w-8 place-items-center rounded-full bg-[#3b3f4a] text-white/85 ring-4 ring-[#2b2e37]"
+              >
+                <Camera size={15} strokeWidth={1.75} />
+              </span>
             </div>
+            <FormInput
+              label="닉네임"
+              type="text"
+              value={nickname}
+              maxLength={10}
+              showCount
+              onChange={(e) => handleNicknameChange(e.target.value)}
+              disabled={isFormDisabled}
+              hint={nicknameCheckResult?.message}
+              hintTone={
+                nicknameCheckResult
+                  ? nicknameCheckResult.isAvailable
+                    ? "success"
+                    : "error"
+                  : "default"
+              }
+              trailing={
+                <button
+                  type="button"
+                  onClick={handleCheckNicknameDuplicate}
+                  disabled={
+                    isFormDisabled ||
+                    isNicknameCheckPending ||
+                    !nickname.trim()
+                  }
+                  className="mr-1.5 grid h-9 min-w-[76px] shrink-0 cursor-pointer place-items-center rounded-lg bg-white/[0.08] px-3 text-[13px] font-medium text-green-light outline-none transition hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-green-normal disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isNicknameCheckPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    "중복 확인"
+                  )}
+                </button>
+              }
+            />
+            <FormInput
+              label="한 줄 소개"
+              type="text"
+              value={introduction}
+              maxLength={40}
+              showCount
+              placeholder="예) 매일 조금씩 꾸준히"
+              onChange={(e) => setIntroduction(e.target.value)}
+            />
           </section>
 
-          <Divider />
-
-          <section className="w-full">
-            <h3 className="text-base font-semibold text-[#D6FDE5]">
-              D-day 설정
-            </h3>
-
-            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+          <section>
+            <h3 className={sectionTitleClass}>D-day</h3>
+            <p className={sectionDescriptionClass}>
+              다가오는 시험이나 목표일을 적어 두면 홈과 방에 보여요.
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormInput
-                label="D-day 날짜"
+                label="이름"
+                type="text"
+                value={dDayTitle}
+                placeholder="예) 자격증 필기"
+                onChange={(e) => setDDayTitle(e.target.value)}
+              />
+              <FormInput
+                label="날짜"
                 type="date"
                 value={dDayDate}
                 onChange={(e) => setDDayDate(e.target.value)}
               />
-              <FormInput
-                label="D-day 이름"
-                type="text"
-                value={dDayTitle}
-                onChange={(e) => setDDayTitle(e.target.value)}
-              />
             </div>
           </section>
 
-          <Divider />
-
-          <section className="mb-4 w-full">
-            <h3 className="text-base font-semibold text-[#D6FDE5]">
-              이번주 목표 공부시간 설정
-            </h3>
-
-            <div className="mt-4">
-              <WeeklyStudyGoalPicker
-                hours={studyGoalHours}
-                minutes={studyGoalMinutes}
-                disabled={isFormDisabled}
-                onHoursChange={setStudyGoalHours}
-                onMinutesChange={setStudyGoalMinutes}
-              />
-            </div>
-          </section>
+          {isInitialProfile && (
+            <section>
+              <h3 className={sectionTitleClass}>이번 주 목표 공부 시간</h3>
+              <div className="mt-4">
+                <WeeklyStudyGoalPicker
+                  hours={studyGoalHours}
+                  minutes={studyGoalMinutes}
+                  disabled={isFormDisabled}
+                  onChange={(hours, minutes) => {
+                    setStudyGoalHours(hours);
+                    setStudyGoalMinutes(minutes);
+                  }}
+                />
+              </div>
+            </section>
+          )}
         </Modal.Body>
 
-        <Modal.Footer className="flex justify-center px-6 pb-6">
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isPending}
-            className="inline-flex h-12 w-full max-w-[320px] items-center justify-center rounded-lg bg-[#3E7358] text-base font-semibold text-[#EDFFF4] transition hover:bg-emerald-800 disabled:opacity-50"
-          >
-            {isPending ? (
-              <Loader2 className="h-6 w-6 animate-spin" aria-hidden />
-            ) : (
-              "저장하기"
-            )}
-          </button>
+        <Modal.Footer className="border-t border-white/[0.06] pt-5">
+          <ActionButton onClick={handleSave} isPending={isPending}>
+            저장하기
+          </ActionButton>
         </Modal.Footer>
       </Modal.Content>
     </Modal>

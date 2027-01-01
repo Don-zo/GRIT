@@ -1,55 +1,51 @@
+import {
+  useRef,
+  type Dispatch,
+  type KeyboardEvent,
+  type SetStateAction,
+} from "react";
+import { Mic, MicOff, PhoneOff, Smile, Video, VideoOff } from "lucide-react";
 import CloverIcon from "./CloverIcon";
 import CustomBtn from "@/pages/Room/components/CustomBtn";
-import { useRef, useState } from "react";
-import { Mic, MicOff, Video, VideoOff, Smile, X } from "lucide-react";
 import StatusModal from "./StatusModal";
-import type { Reaction } from "@/apis/domains/livekit/type";
-import { useOutsideClick } from "@/hooks/useOutsideClick";
 import EmojiModal from "./EmojiModal";
 import PomodoroModal from "./PomodoroModal";
-import type {
-  PomodoroStatus,
-  StartPomodoroRequest,
-} from "@/apis/domains/pomodoro/type";
+import type { Reaction } from "@/apis/domains/livekit/type";
+import type { StartPomodoroRequest } from "@/apis/domains/pomodoro/type";
+import type { RoomPopup } from "@/types/bottomBar";
+import type { PomodoroDisplay } from "@/utils/timerPreview";
+import { useOutsideClick } from "@/hooks/useOutsideClick";
 
 type BottomBarProps = {
+  popup: RoomPopup;
+  onPopupChange: Dispatch<SetStateAction<RoomPopup>>;
   myStatus: string;
   statusDisabled: boolean;
   onStatusChange: (message: string, returnMinutes?: number) => Promise<boolean>;
   reactions?: Reaction[];
   onSendReaction?: (reaction: Reaction) => void;
-  onPomodoroStart?: (body: StartPomodoroRequest) => void;
-  onPomodoroPause?: () => void;
-  onPomodoroResume?: () => void;
-  onPomodoroStop?: () => void;
-  pomodoroStatus?: PomodoroStatus;
+  onPomodoroStart: (body: StartPomodoroRequest) => void;
+  pomodoroStatus?: PomodoroDisplay;
   isStartingPomodoro?: boolean;
-  isPausingPomodoro?: boolean;
-  isResumingPomodoro?: boolean;
-  isStoppingPomodoro?: boolean;
-  onToggleMic?: () => void;
-  onToggleCam?: () => void;
-  onLeaveRoom?: () => void;
+  onToggleMic: () => void;
+  onToggleCam: () => void;
+  onLeaveRoom: () => void;
   isMicOn?: boolean;
   isCamOn?: boolean;
   isMediaTogglePending?: boolean;
 };
 
 export default function BottomBar({
+  popup,
+  onPopupChange,
   myStatus,
   statusDisabled,
   onStatusChange,
   reactions = [],
   onSendReaction,
   onPomodoroStart,
-  onPomodoroPause,
-  onPomodoroResume,
-  onPomodoroStop,
   pomodoroStatus,
   isStartingPomodoro = false,
-  isPausingPomodoro = false,
-  isResumingPomodoro = false,
-  isStoppingPomodoro = false,
   onToggleMic,
   onToggleCam,
   onLeaveRoom,
@@ -57,102 +53,81 @@ export default function BottomBar({
   isCamOn = false,
   isMediaTogglePending = false,
 }: BottomBarProps) {
-  const [popup, setPopup] = useState<"emoji" | "status" | "pomodoro" | null>(null);
   const emojiOpen = popup === "emoji";
   const pomodoroOpen = popup === "pomodoro";
   const statusOpen = popup === "status";
-  const closePopup = () => setPopup(null);
+  const closePopup = () => onPopupChange(null);
 
   const emojiWrapperRef = useRef<HTMLDivElement>(null);
   const pomodoroWrapperRef = useRef<HTMLDivElement>(null);
-
   const statusWrapperRef = useRef<HTMLDivElement>(null);
-  const togglePopup = (next: NonNullable<typeof popup>) => {
-    setPopup(popup === next ? null : next);
+
+  const togglePopup = (next: NonNullable<RoomPopup>) => {
+    onPopupChange(popup === next ? null : next);
   };
+  const handleEscape = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") closePopup();
+  };
+
   useOutsideClick(emojiWrapperRef, closePopup, emojiOpen);
   useOutsideClick(pomodoroWrapperRef, closePopup, pomodoroOpen);
   useOutsideClick(statusWrapperRef, closePopup, statusOpen);
 
-  const handleMicToggle = () => {
-    if (isMediaTogglePending) return;
-    void onToggleMic?.();
-  };
-
-  const handleCamToggle = () => {
-    if (isMediaTogglePending) return;
-    void onToggleCam?.();
-  };
-
-  const handleLeaveRoom = () => {
-    if (onLeaveRoom) {
-      onLeaveRoom();
-    } else {
-      console.log("바이 나 나감");
-    }
-  };
-
   return (
-    <div className="relative flex items-center justify-center w-full gap-4 h-25">
-      {/* 마이크 on/off */}
+    <div className="relative flex h-25 w-full shrink-0 items-center justify-center gap-4">
       <CustomBtn
+        label={isMicOn ? "마이크 끄기" : "마이크 켜기"}
         isToggle
         isActive={isMicOn}
         icon={<MicOff />}
+        iconColor={isMicOn ? "text-white" : "text-[#f0a09b]"}
         activeIcon={<Mic />}
-        bgColor="bg-tomato"
+        bgColor="bg-tomato/25"
         activeBgColor="bg-green-semidark"
-        onClick={handleMicToggle}
+        disabled={isMediaTogglePending}
+        onClick={onToggleMic}
       />
 
-      {/* 카메라 on/off */}
       <CustomBtn
+        label={isCamOn ? "카메라 끄기" : "카메라 켜기"}
         isToggle
         isActive={isCamOn}
         icon={<VideoOff />}
+        iconColor={isCamOn ? "text-white" : "text-[#f0a09b]"}
         activeIcon={<Video />}
-        bgColor="bg-tomato"
+        bgColor="bg-tomato/25"
         activeBgColor="bg-green-semidark"
-        onClick={handleCamToggle}
+        disabled={isMediaTogglePending}
+        onClick={onToggleCam}
       />
 
-      {/* 이모티콘 */}
-      <div className="contents" ref={emojiWrapperRef}>
+      <div className="relative" ref={emojiWrapperRef} onKeyDown={handleEscape}>
         <CustomBtn
+          label="이모지 보내기"
           isToggle
           isActive={emojiOpen}
+          isPopupTrigger
+          hideTooltip={emojiOpen}
           icon={<Smile />}
-          bgColor="bg-gray-dark"
           activeBgColor="bg-green-semidark"
           onClick={() => togglePopup("emoji")}
         />
-
-        {/* 이모지 모달 */}
         <EmojiModal
           open={emojiOpen}
           reactions={reactions}
-          onSelect={(reaction) => {
-            onSendReaction?.(reaction);
-          }}
-          onClose={closePopup}
+          onSelect={onSendReaction}
         />
       </div>
 
-      {/* 상태 설정 */}
-      <div className="relative" ref={statusWrapperRef} onKeyDown={(event) => {
-        if (event.key === "Escape") closePopup();
-      }}>
+      <div className="relative" ref={statusWrapperRef} onKeyDown={handleEscape}>
         <CustomBtn
+          label="내 상태 설정"
           isToggle
           isActive={statusOpen}
-          icon={
-            <>
-              <CloverIcon />
-              <span className="sr-only">상태 설정</span>
-            </>
-          }
+          isPopupTrigger
+          hideTooltip={statusOpen}
+          icon={<CloverIcon />}
           iconColor="text-green-normal"
-          bgColor="bg-gray-dark"
           activeBgColor="bg-green-semidark"
           disabled={statusDisabled}
           onClick={() => togglePopup("status")}
@@ -164,51 +139,54 @@ export default function BottomBar({
             onClose={closePopup}
             onSelect={async (message, minutes) => {
               if (await onStatusChange(message, minutes)) {
-                setPopup((open) => open === "status" ? null : open);
+                onPopupChange((open) => (open === "status" ? null : open));
               }
             }}
           />
         )}
       </div>
 
-      {/* 뽀모도로 */}
-      <div className="relative" ref={pomodoroWrapperRef}>
+      <div
+        className="relative"
+        ref={pomodoroWrapperRef}
+        onKeyDown={handleEscape}
+      >
         <CustomBtn
+          label="뽀모도로 설정"
           isToggle
           isActive={pomodoroOpen}
-          icon={<img src="/icons/ic_pomodoro.svg" className="w-6 h-[26px]" />}
+          isPopupTrigger
+          hideTooltip={pomodoroOpen}
+          icon={
+            <img src="/icons/ic_pomodoro.svg" alt="" className="h-[26px] w-6" />
+          }
           activeBgColor="bg-green-semidark"
           onClick={() => togglePopup("pomodoro")}
           className="py-[18px]"
         />
-
-        {/* 뽀모도로 모달 */}
-        <PomodoroModal
-          open={pomodoroOpen}
-          onClose={closePopup}
-          status={pomodoroStatus}
-          isStarting={isStartingPomodoro}
-          isPausing={isPausingPomodoro}
-          isResuming={isResumingPomodoro}
-          isStopping={isStoppingPomodoro}
-          onPause={() => {
-            onPomodoroPause?.();
-          }}
-          onResume={() => {
-            onPomodoroResume?.();
-          }}
-          onStop={() => {
-            onPomodoroStop?.();
-          }}
-          onStart={(body) => {
-            onPomodoroStart?.(body);
-            closePopup();
-          }}
-        />
+        {pomodoroOpen && (
+          <PomodoroModal
+            onClose={closePopup}
+            status={pomodoroStatus?.status}
+            isStarting={isStartingPomodoro}
+            initialStudyMinutes={pomodoroStatus?.focusMinutes ?? undefined}
+            initialRepeat={pomodoroStatus?.totalRounds ?? undefined}
+            onStart={(body) => {
+              onPomodoroStart(body);
+              closePopup();
+            }}
+          />
+        )}
       </div>
 
-      {/* 나가기 */}
-      <CustomBtn icon={<X />} bgColor="bg-tomato" onClick={handleLeaveRoom} />
+      <div className="ml-4">
+        <CustomBtn
+          label="방 나가기"
+          icon={<PhoneOff />}
+          bgColor="bg-tomato"
+          onClick={onLeaveRoom}
+        />
+      </div>
     </div>
   );
 }

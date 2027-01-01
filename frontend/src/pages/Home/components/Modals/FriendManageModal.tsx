@@ -1,13 +1,14 @@
 import type { FriendDetail } from "@/apis/domains/friend/type";
 import FriendStatus from "../FriendStatus";
 import { statusInfo } from "../friendStatusInfo";
-import { User } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToastContext } from "@/contexts/ToastContext";
+import Avatar from "@/components/Avatar";
 import Modal from "@/components/Modal";
 import { friendApi } from "@/apis/domains/friend/api";
 import { QUERY_KEYS } from "@/apis/constants/queryKeys";
+import ModalListState from "./ModalListState";
 
 type FriendManageModalProps = {
   open: boolean;
@@ -39,17 +40,15 @@ export default function FriendManageModal({
     mutationFn: (nickname: string) => friendApi.removeFriend(nickname),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.friend.all });
-      notify("친구가 해제되었습니다.", "success");
+      notify("친구를 해제했어요.");
     },
     onError: (error) => {
       console.log("친구 해제 실패", error);
-      notify("친구 해제에 실패했습니다.", "error");
+      notify("친구를 해제하지 못했어요. 다시 시도해 주세요.", "error");
     },
   });
 
   const handleRemove = async (nickname: string) => {
-    const ok = window.confirm(`${nickname} 님을 친구 목록에서 해제할까요?`); //TODO: confirm 모달
-    if (!ok) return;
     setRemovingNickname(nickname);
     try {
       await removeFriend(nickname);
@@ -63,37 +62,30 @@ export default function FriendManageModal({
   return (
     <Modal isOpen={open} onClose={onClose}>
       <Modal.Overlay />
-      <Modal.Content>
+      <Modal.Content className="w-[420px]">
         <Modal.CloseButton />
-        <Modal.Header className="flex flex-col items-center text-center">
-          <Modal.Title size="sm" />
-          <p className="mt-2 text-sm font-medium text-[#D6FDE5]">친구 관리</p>
+        <Modal.Header>
+          <Modal.Title
+            description={
+              friends.length > 0
+                ? `${friends.length}명과 함께 공부하고 있어요.`
+                : undefined
+            }
+          >
+            친구 관리
+          </Modal.Title>
         </Modal.Header>
 
-        <Modal.Body className="max-h-[min(400px,56vh)] overflow-y-auto pb-10">
-          {isLoading && (
-            <p className="mt-6 text-center text-sm text-[#D6FDE5]/80">
-              불러오는 중…
-            </p>
-          )}
+        <Modal.Body className="max-h-[460px] !px-3 pb-5 pt-4 sm:!px-4">
+          {isLoading && <ModalListState message="불러오는 중이에요…" />}
           {isLoadingError && (
-            <div className="mt-6 text-center">
-              <p className="text-sm text-red-300">
-                목록을 불러오지 못했습니다.
-              </p>
-              <button
-                type="button"
-                onClick={() => refetch()}
-                className="mt-2 text-sm text-[#82C397] underline"
-              >
-                다시 시도
-              </button>
-            </div>
+            <ModalListState
+              message="친구 목록을 불러오지 못했어요."
+              onRetry={refetch}
+            />
           )}
           {!isLoading && !isLoadingError && friends.length === 0 && (
-            <p className="mt-6 text-center text-sm text-[#D6FDE5]/80">
-              등록된 친구가 없습니다.
-            </p>
+            <ModalListState message="아직 친구가 없어요. 왼쪽 + 버튼으로 추가해 보세요." />
           )}
           {open && friends.length > 0 && (
             <FriendList
@@ -103,8 +95,11 @@ export default function FriendManageModal({
             />
           )}
           {isRefetchError && (
-            <p role="status" className="mt-2 text-center text-xs text-amber-200">
-              갱신에 실패해 이전 목록을 표시하고 있어요.
+            <p
+              role="status"
+              className="mt-2 text-center text-bodySm text-amber-200/80"
+            >
+              새로 불러오지 못해서 이전 목록을 보여주고 있어요.
             </p>
           )}
         </Modal.Body>
@@ -112,6 +107,9 @@ export default function FriendManageModal({
     </Modal>
   );
 }
+
+const smallButtonClass =
+  "h-8 shrink-0 cursor-pointer rounded-full px-3.5 text-[13px] font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-green-normal disabled:cursor-not-allowed disabled:opacity-50";
 
 function FriendList({
   friends,
@@ -122,6 +120,7 @@ function FriendList({
   removingNickname: string | null;
   handleRemove: (nickname: string) => void;
 }) {
+  const [confirmingId, setConfirmingId] = useState<number | null>(null);
   // 모달을 다시 열 때만 상태순으로 정렬해 해제 버튼 위치를 유지한다.
   const [order] = useState(() => {
     const rank = (friend: FriendDetail) =>
@@ -135,48 +134,60 @@ function FriendList({
   );
 
   return (
-    <ul className="mx-auto mt-3 w-full max-w-[320px]">
+    <ul>
       {sortedFriends.map((friend) => {
         const isRemoving = removingNickname === friend.nickname;
+        const isConfirming = confirmingId === friend.id;
         return (
           <li
             key={friend.id}
-            className="flex items-center justify-between py-2.5"
+            className={`group/friend flex min-h-16 items-center gap-3.5 rounded-2xl px-3 py-2.5 transition-colors ${isConfirming ? "bg-white/[0.06]" : "hover:bg-white/[0.04]"}`}
           >
-            <div className="flex min-w-0 items-center gap-3 pr-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#3E7358]">
-                {friend.imageUrl ? (
-                  <img
-                    src={friend.imageUrl}
-                    alt={friend.nickname}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <User size={20} className="text-white" />
-                )}
-              </div>
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-sm font-medium text-[#D6FDE5]">
-                  {friend.nickname}
-                </span>
-                {friend.activityStatus && <FriendStatus status={friend.activityStatus} />}
-              </div>
+            <Avatar src={friend.imageUrl} size={42} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-medium">
+                {friend.nickname}
+              </p>
+              {isConfirming ? (
+                <p className="mt-0.5 text-bodySm text-white/55">
+                  친구를 해제할까요?
+                </p>
+              ) : (
+                friend.activityStatus && (
+                  <FriendStatus status={friend.activityStatus} />
+                )
+              )}
             </div>
-            <button
-              type="button"
-              onClick={() => handleRemove(friend.nickname)}
-              disabled={isRemoving}
-              className="shrink-0 rounded-lg border border-red-500/30
-                          px-3 py-1.5 text-xs font-medium text-red-400
-                          transition
-                          hover:bg-red-500/10
-                          hover:border-red-500
-                          hover:text-red-300
-                          active:scale-95
-                          disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isRemoving ? "해제 중…" : "친구 해제"}
-            </button>
+            {isConfirming ? (
+              <div className="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setConfirmingId(null)}
+                  disabled={isRemoving}
+                  className={`${smallButtonClass} bg-white/[0.08] text-white hover:bg-white/[0.14]`}
+                >
+                  취소
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRemove(friend.nickname)}
+                  disabled={isRemoving}
+                  className={`${smallButtonClass} bg-tomato text-white hover:brightness-115`}
+                >
+                  {isRemoving ? "해제 중…" : "해제"}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingId(friend.id)}
+                aria-label={`${friend.nickname} 친구 해제`}
+                className={`${smallButtonClass} text-white/40 hover:bg-white/[0.08] hover:text-[#f0a09b]`}
+              >
+                친구 해제
+              </button>
+            )}
           </li>
         );
       })}

@@ -120,9 +120,7 @@ export default function CamLayout({
           return (
             <div
               key={participant.id}
-              className={`relative bg-green-dark overflow-hidden ring-2 transition-colors ${
-                participant.isSpeaking ? "ring-white" : "ring-transparent"
-              } ${compact ? "rounded-lg" : `rounded-3xl ${box.className}`}`}
+              className={`relative overflow-hidden bg-green-dark bg-[radial-gradient(110%_90%_at_50%_0%,rgba(74,134,104,0.42),transparent_75%)] ${compact ? "rounded-lg" : `rounded-3xl ${box.className}`}`}
               style={
                 !compact && "transform" in box && box.transform
                   ? { transform: box.transform }
@@ -146,6 +144,13 @@ export default function CamLayout({
                   }
                 />
               )}
+
+              <div
+                aria-hidden
+                className={`pointer-events-none absolute inset-0 z-[1] rounded-[inherit] transition-colors ${
+                  compact ? "border-2" : "border-3"
+                } ${participant.isSpeaking ? "border-white" : "border-transparent"}`}
+              />
 
               {compact ? (
                 <span className="absolute bottom-1 left-1 max-w-[calc(100%-0.5rem)] truncate rounded bg-black/55 px-1.5 text-[11px] leading-4 text-white">

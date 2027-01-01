@@ -8,37 +8,24 @@ export default function EmojiModal({
   if (!open) return null;
 
   return (
-    <div className="absolute z-100 bottom-25 left-1/2 -translate-x-1/2">
-      <div
-        className="
-                relative
-                w-auto
-                bg-gray-dark/100
-                rounded-xl 
-                px-6 py-3
-                shadow-xl 
-                text-[28px]
-                grid grid-rows-2 grid-flow-col auto-cols-max
-                gap-x-3 gap-y-1 justify-center
-            "
-      >
+    <div
+      role="dialog"
+      aria-label="이모지 보내기"
+      className="absolute left-1/2 z-100 -translate-x-1/2"
+      style={{ bottom: "calc(100% + 20px)" }}
+    >
+      <div className="relative grid auto-cols-max grid-flow-col grid-rows-2 justify-center gap-x-1 gap-y-1 rounded-2xl bg-gray-dark ring-1 ring-inset ring-white/[0.06] px-4 py-3 text-[28px] shadow-xl">
         <div
-          className="
-                    absolute left-1/2 -bottom-1.5 -translate-x-1/2
-                    w-8 h-8
-                    bg-inherit
-                    backdrop-inherit
-                    rotate-45
-                    rounded-md
-                    -z-10
-                "
+          aria-hidden
+          className="absolute -bottom-2 left-1/2 -z-10 h-8 w-8 -translate-x-1/2 rotate-45 rounded-md bg-inherit"
         />
 
         {reactions.map((reaction) => (
           <button
             key={reaction.name}
             type="button"
-            className="hover:scale-125 transition-transform"
+            aria-label={`${reaction.emoji} 보내기`}
+            className="cursor-pointer rounded-lg px-1 transition hover:scale-120 hover:bg-white/10"
             onClick={() => onSelect?.(reaction)}
           >
             {reaction.emoji}

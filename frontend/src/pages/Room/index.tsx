@@ -8,6 +8,7 @@ import TodoCamCard from "@/pages/Room/components/todo/TodoCamCard";
 import ReactionFloater from "@/pages/Room/components/ReactionFloater";
 import RoomPomodoro from "@/pages/Room/components/RoomPomodoro";
 import Modal from "@/components/Modal";
+import type { RoomPopup } from "@/types/bottomBar";
 import {
   useRoomLiveKit,
   useRoomLiveKitData,
@@ -23,6 +24,7 @@ type RoomPageProps = {
 
 const RoomPage = ({ groupCode, minimized, onSessionChange }: RoomPageProps) => {
   const [todoOpen, setTodoOpen] = useState(false);
+  const [popup, setPopup] = useState<RoomPopup>(null);
 
   const name = useRoomTitle(groupCode, minimized);
 
@@ -102,7 +104,7 @@ const RoomPage = ({ groupCode, minimized, onSessionChange }: RoomPageProps) => {
               minimized
                 ? "h-full"
                 : `flex items-center justify-center flex-1 min-w-0 transition-all duration-300 ease-out ${
-                    todoOpen ? "ml-20 mr-4" : "mx-20"
+                    todoOpen ? "ml-6 mr-4 lg:ml-20" : "mx-6 lg:mx-20"
                   }`
             }
           >
@@ -111,7 +113,16 @@ const RoomPage = ({ groupCode, minimized, onSessionChange }: RoomPageProps) => {
               participants={participants}
               pomodoro={
                 !minimized && (
-                  <RoomPomodoro pomodoroStatus={pomodoro.displayStatus} />
+                  <RoomPomodoro
+                    pomodoroStatus={pomodoro.displayStatus}
+                    isPausing={pomodoro.isPausingPomodoro}
+                    isResuming={pomodoro.isResumingPomodoro}
+                    isStopping={pomodoro.isStoppingPomodoro}
+                    onPause={pomodoro.handlePause}
+                    onResume={pomodoro.handleResume}
+                    onStop={pomodoro.handleStop}
+                    onOpenSettings={() => setPopup("pomodoro")}
+                  />
                 )
               }
             />
@@ -120,10 +131,10 @@ const RoomPage = ({ groupCode, minimized, onSessionChange }: RoomPageProps) => {
           {!minimized && (
             <div
               className={`shrink-0 overflow-hidden transition-[width] duration-300 ease-out ${
-                todoOpen ? "w-[480px]" : "w-0"
+                todoOpen ? "w-[408px] lg:w-[480px]" : "w-0"
               }`}
             >
-              <div className="w-[480px] h-full py-6 pl-4 pr-20">
+              <div className="h-full w-[408px] py-2 pr-6 lg:w-[480px] lg:py-6 lg:pl-4 lg:pr-20">
                 <TodoCamCard
                   variant="panel"
                   groupCode={groupCode}
@@ -153,20 +164,16 @@ const RoomPage = ({ groupCode, minimized, onSessionChange }: RoomPageProps) => {
             <ReactionFloater reactions={reactions.receivedReactions} />
 
             <BottomBar
+              popup={popup}
+              onPopupChange={setPopup}
               myStatus={myStatus}
               onStatusChange={handleStatusChange}
               statusDisabled={statusDisabled}
               reactions={reactions.reactions}
               onSendReaction={reactions.handleSendReaction}
-              pomodoroStatus={pomodoro.displayStatus?.status}
+              pomodoroStatus={pomodoro.displayStatus}
               isStartingPomodoro={pomodoro.isStartingPomodoro}
-              isPausingPomodoro={pomodoro.isPausingPomodoro}
-              isResumingPomodoro={pomodoro.isResumingPomodoro}
-              isStoppingPomodoro={pomodoro.isStoppingPomodoro}
               onPomodoroStart={pomodoro.handleStart}
-              onPomodoroPause={pomodoro.handlePause}
-              onPomodoroResume={pomodoro.handleResume}
-              onPomodoroStop={pomodoro.handleStop}
               onToggleMic={toggleMicrophone}
               onToggleCam={toggleCamera}
               isMicOn={isMicrophoneEnabled}

@@ -10,17 +10,17 @@ import {
   type SetStateAction,
 } from "react";
 import { createPortal } from "react-dom";
-import { GripVertical, X } from "lucide-react";
+import { GripVertical, Plus, X } from "lucide-react";
 import type { Category } from "@/pages/Todo/components/types";
 import { TODO_CATEGORY_NAME_MAX_LENGTH } from "@/constants/todo";
 import {
   tagChipShapeClass,
-  tagEmptyLabel,
+  tagSelectLabel,
   tagPickerTones,
   type TagPickerTone,
 } from "./tagStyles";
 
-const REGISTER_HINT = "태그 등록";
+const REGISTER_HINT = "새 태그 이름";
 const EMPTY_LIST_HINT = "아직 태그가 없어요. 위에서 새로 만들 수 있어요.";
 const PANEL_HINT = "태그 선택 또는 생성";
 const DELETE_TAG_DISABLED_TITLE = "삭제할 태그가 없어요";
@@ -45,12 +45,12 @@ const reorderShiftTransition =
   "transform 0.18s cubic-bezier(0.25, 0.46, 0.45, 1)";
 
 const tagPickerInputClass =
-  "w-full min-w-0 rounded-lg border-0 px-2.5 py-1.5 leading-snug outline-none text-bodySm";
-const tagPickerHintShapeClass = "px-2 pt-1.5 pb-1 text-[9px] font-medium";
+  "w-full min-w-0 rounded-lg border-0 px-3 py-2 leading-snug outline-none text-[13px]";
+const tagPickerHintShapeClass = "px-2 pt-2.5 pb-1 text-bodySm";
 const tagPickerRowShapeClass =
-  "flex items-center gap-1.5 rounded-lg px-1.5 py-1 transition-colors";
+  "flex items-center gap-1.5 rounded-lg px-1.5 py-1.5 transition-colors";
 const tagPickerRowLabelShapeClass =
-  "min-w-0 max-w-full flex-1 whitespace-normal break-words px-1 py-px text-left text-caption";
+  "min-w-0 max-w-full flex-1 whitespace-normal break-words px-1 py-px text-left text-[13px]";
 const tagPickerChipShapeClass = `${tagChipShapeClass} inline-flex max-w-full shrink-0 items-center`;
 const tagPickerChipClearShapeClass =
   "inline-flex shrink-0 rounded-full p-0 outline-none transition focus-visible:ring-1";
@@ -640,7 +640,7 @@ export default function TagPicker({
         tabIndex={0}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={triggerSelected ? "태그" : tagEmptyLabel}
+        aria-label={triggerSelected ? "태그" : tagSelectLabel}
         onKeyDown={onTriggerKeyDown}
         onClick={() => setOpen((v) => !v)}
         className={`flex min-h-6 min-w-0 max-w-full flex-1 flex-nowrap items-center gap-1.5 rounded text-left outline-none transition hover:opacity-90 focus-visible:ring-1 ${toneClass.triggerFocus}`}
@@ -661,8 +661,9 @@ export default function TagPicker({
             </button>
           </span>
         ) : (
-          <span className={`${tagPickerChipShapeClass} ring-1 ring-inset ${toneClass.triggerPlaceholder}`}>
-            {tagEmptyLabel}
+          <span className={`${tagPickerChipShapeClass} cursor-pointer gap-0.5 ring-1 ring-inset ${toneClass.triggerPlaceholder}`}>
+            <Plus className="h-3 w-3 shrink-0" strokeWidth={2} />
+            {tagSelectLabel}
           </span>
         )}
         <span className="min-w-0 flex-1" aria-hidden />
