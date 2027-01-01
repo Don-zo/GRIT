@@ -58,7 +58,8 @@ export default function TopBar({
         <Link
           to={PATHS.HOME}
           className="flex items-center h-full font-extrabold text-green-normal text-[50px] cursor-pointer"
-          aria-label="홈"
+          aria-label="캠스터디를 미니플레이어로 전환하고 홈으로 이동"
+          title="미니플레이어로 전환하고 홈으로 이동"
         >
           GRIT
         </Link>

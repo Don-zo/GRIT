@@ -92,7 +92,7 @@ export function AchievementCard({
 
   return (
     <div
-      className={`flex min-h-64 w-full flex-col self-stretch p-6 select-none lg:w-1/2 ${embedded ? "" : "rounded-2xl bg-home-card"}`}
+      className={`flex min-h-64 w-full flex-col self-stretch p-5 select-none sm:p-6 lg:w-1/2 ${embedded ? "" : "rounded-2xl bg-home-card"}`}
     >
       <div className="mb-6">
         <div className="mb-4 flex items-center justify-between gap-3">

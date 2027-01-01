@@ -17,6 +17,8 @@ type LeftSidebarProps = {
   selectedFriendId?: number;
 };
 
+const SM_BREAKPOINT = 640;
+
 interface HoveredProfile {
   nickname: string;
   introduction: string;
@@ -58,6 +60,8 @@ export default function LeftSidebar({
     e: React.SyntheticEvent<HTMLButtonElement>,
     profile: HoveredProfile,
   ) => {
+    // 모바일(가로 친구 목록)에서는 툴팁이 화면 밖으로 나가므로 표시하지 않음
+    if (window.matchMedia(`(max-width: ${SM_BREAKPOINT - 1}px)`).matches) return;
     const rect = e.currentTarget.getBoundingClientRect();
     setHovered(profile);
     setTooltipPosition({
@@ -72,22 +76,22 @@ export default function LeftSidebar({
   };
 
   return (
-    <aside className="flex w-17 flex-col items-center bg-[#2E323A] py-5">
+    <aside className="flex w-max min-w-full items-center bg-[#2E323A] sm:w-17 sm:min-w-0 sm:flex-col sm:py-5">
       <AddFriendModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
       />
 
       {isFriendsError && (
-        <p className="mb-2 px-2 text-center text-[10px] text-red-300">
+        <p className="shrink-0 px-2 text-center text-[10px] text-red-300 sm:mb-2">
           친구 목록을 불러오지 못했습니다
         </p>
       )}
 
-      <nav className="flex w-full flex-1 flex-col items-center gap-2 overflow-visible px-2">
+      <nav className="flex flex-1 items-center gap-2 overflow-visible px-3 sm:w-full sm:flex-col sm:px-2">
         {!isMemberLoading && member && (
           <>
-            <div className="relative flex w-full flex-col items-center">
+            <div className="relative flex shrink-0 flex-col items-center sm:w-full">
               <button
                 type="button"
                 onMouseEnter={(e) =>
@@ -132,7 +136,7 @@ export default function LeftSidebar({
               </button>
             </div>
             <div
-              className="my-1 w-8 border-t border-white/20"
+              className="mx-1 h-8 shrink-0 border-l border-white/20 sm:mx-0 sm:my-1 sm:h-0 sm:w-8 sm:border-l-0 sm:border-t"
               aria-hidden="true"
             />
           </>
@@ -142,7 +146,7 @@ export default function LeftSidebar({
           type="button"
           onClick={handleFriendManageModalOpen}
           aria-label="친구 관리"
-          className="grid h-12 w-12 place-items-center rounded-2xl bg-[#3E7358] border-none text-white hover:brightness-110 transition"
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#3E7358] border-none text-white hover:brightness-110 transition"
         >
           <UserCog size={21} className="translate-x-px" />
         </button>
@@ -153,7 +157,7 @@ export default function LeftSidebar({
           return (
             <div
               key={f.id}
-              className="relative flex w-full flex-col items-center"
+              className="relative flex shrink-0 flex-col items-center sm:w-full"
             >
               <button
                 type="button"
@@ -218,7 +222,7 @@ export default function LeftSidebar({
           type="button"
           onClick={handleAddFriend}
           aria-label="친구 추가"
-          className="mb-2 grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-white hover:bg-[#3E7358] transition"
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10 sm:mb-2 text-white hover:bg-[#3E7358] transition"
         >
           <Plus size={24} />
         </button>

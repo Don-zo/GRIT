@@ -5,9 +5,10 @@ const MIN_TABLET_WIDTH = 768;
 
 interface SmallViewportNoticeProps {
   children: ReactNode;
+  disabled?: boolean;
 }
 
-export default function SmallViewportNotice({ children }: SmallViewportNoticeProps) {
+export default function SmallViewportNotice({ children, disabled }: SmallViewportNoticeProps) {
   const [isSmallViewport, setIsSmallViewport] = useState(false);
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export default function SmallViewportNotice({ children }: SmallViewportNoticePro
     return () => mediaQuery.removeEventListener("change", updateViewportState);
   }, []);
 
-  if (!isSmallViewport) return <>{children}</>;
+  if (disabled || !isSmallViewport) return <>{children}</>;
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-gray-darkest px-6 text-center">

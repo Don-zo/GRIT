@@ -75,7 +75,7 @@ export function ProfileCard({
 
   return (
     <div
-      className={`flex flex-col px-6 pt-6 ${isFriend ? "shrink-0" : "min-h-0 flex-1 rounded-2xl bg-green-dark pb-6"}`}
+      className={`flex flex-col px-5 pt-5 sm:px-6 sm:pt-6 ${isFriend ? "shrink-0" : "min-h-0 flex-1 rounded-2xl bg-green-dark pb-5 sm:pb-6"}`}
     >
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -110,7 +110,7 @@ export function ProfileCard({
         </p>
       )}
 
-      <div className="flex min-h-0 flex-1 items-stretch gap-3">
+      <div className="flex min-h-0 flex-1 flex-col items-stretch gap-3 sm:flex-row">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar size={88} src={member?.imageUrl} />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -132,7 +132,7 @@ export function ProfileCard({
         </div>
 
         <div
-          className={`flex w-[158px] shrink-0 flex-col justify-center rounded-xl p-3.5 ${isFriend ? "bg-gray-darkest/50" : "bg-green-darkest/45"}`}
+          className={`flex w-full shrink-0 flex-col sm:w-[158px] justify-center rounded-xl p-3.5 ${isFriend ? "bg-gray-darkest/50" : "bg-green-darkest/45"}`}
         >
           <p className={`break-keep text-[11px] leading-4 tracking-wide ${isFriend ? "text-gray-normal" : "text-white/50"}`}>
             {targetDateLabel}

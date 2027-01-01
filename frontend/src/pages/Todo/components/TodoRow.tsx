@@ -28,7 +28,7 @@ function TodoRowActions({
   onDeleteTodo: (id: string) => void;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-0.5 opacity-0 pointer-events-none transition group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
+    <div className="flex shrink-0 items-center gap-0.5 opacity-0 pointer-events-none transition group-hover/row:pointer-events-auto group-hover/row:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
       <button
         type="button"
         onClick={() => onEditTodo(todo)}

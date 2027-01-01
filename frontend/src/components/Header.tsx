@@ -114,7 +114,7 @@ export function Header({
   return (
     <header
       ref={headerRef}
-      className={`w-full ${currentStyle.bg} px-12 py-4 fixed top-0 left-0 right-0 z-[var(--z-header)] transition-all duration-500 ${
+      className={`w-full ${currentStyle.bg} px-6 py-4 md:px-12 fixed top-0 left-0 right-0 z-[var(--z-header)] transition-all duration-500 ${
         isHeaderVisible
           ? "opacity-100 translate-y-0"
           : "opacity-0 -translate-y-full pointer-events-none"
@@ -135,7 +135,9 @@ export function Header({
           <div className="flex gap-3 items-center">
             {currentUser ? (
               <>
-                <span className={`text-sm ${currentStyle.userInfo}`}>
+                <span
+                  className={`max-w-[40vw] truncate text-sm ${currentStyle.userInfo}`}
+                >
                   {currentUser.nickname || currentUser.email} 님
                 </span>
                 <div className="relative">

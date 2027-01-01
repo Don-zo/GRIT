@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { RoomSessionContext } from "@/contexts/RoomSessionContext";
 import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { checkIsInOtherRoom } from "@/apis/domains/livekit/api";
@@ -40,6 +41,7 @@ export function useRoomEntryFlow(options?: {
   initialModalGroupCode?: string | null;
 }) {
   const navigate = useNavigate();
+  const session = useContext(RoomSessionContext);
   const { notify } = useToastContext();
   const [pendingGroupCode, setPendingGroupCode] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -49,8 +51,8 @@ export function useRoomEntryFlow(options?: {
   const initialModalOpenedRef = useRef(false);
 
   useEffect(() => {
-    reconcileActiveLiveKitRoomOutsideRoom();
-  }, []);
+    if (!session) reconcileActiveLiveKitRoomOutsideRoom();
+  }, [session]);
 
   const closeModal = useCallback((options?: { skipHistoryBack?: boolean }) => {
     setIsModalOpen(false);
@@ -114,6 +116,8 @@ export function useRoomEntryFlow(options?: {
 
   const resolveConflict = useCallback(
     async (groupCode: string): Promise<"allow" | "confirm" | "block"> => {
+      if (session) return session.groupCode === groupCode ? "allow" : "confirm";
+
       if (isActiveInLiveKitRoom(groupCode)) {
         notify("이미 참여 중인 방입니다.", "error");
         return "block";
@@ -147,7 +151,7 @@ export function useRoomEntryFlow(options?: {
         return "block";
       }
     },
-    [notify],
+    [notify, session],
   );
 
   const requestEnterRoom = useCallback(
@@ -191,12 +195,16 @@ export function useRoomEntryFlow(options?: {
         return;
       }
 
-      const requestId = requestLeaveOtherLiveKitRooms(targetGroupCode);
-      await waitForLiveKitLeaveAck(requestId, 2000);
+      if (session) {
+        session.leave();
+      } else {
+        const requestId = requestLeaveOtherLiveKitRooms(targetGroupCode);
+        await waitForLiveKitLeaveAck(requestId, 2000);
 
-      const active = getActiveLiveKitGroupCode();
-      if (active && active !== targetGroupCode) {
-        forceClearActiveLiveKitRoom();
+        const active = getActiveLiveKitGroupCode();
+        if (active && active !== targetGroupCode) {
+          forceClearActiveLiveKitRoom();
+        }
       }
 
       await new Promise((resolve) => window.setTimeout(resolve, 250));
@@ -225,7 +233,7 @@ export function useRoomEntryFlow(options?: {
       entryLockRef.current = false;
       setIsPending(false);
     }
-  }, [closeModal, goToRoom, notify, pendingGroupCode]);
+  }, [closeModal, goToRoom, notify, pendingGroupCode, session]);
 
   const cancelLeaveAndEnter = useCallback(() => {
     closeModal();

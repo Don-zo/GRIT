@@ -3,11 +3,13 @@ import { addDays, toDateKey } from "./weeklyTodo";
 export const TODO_WEEK_LAYOUT_BREAKPOINTS = {
   fiveColumnsMaxWidth: 1200,
   threeColumnsMaxWidth: 900,
+  singleColumnMaxWidth: 560,
 } as const;
 
-export type TodoWeekColumnCount = 7 | 5 | 3;
+export type TodoWeekColumnCount = 7 | 5 | 3 | 1;
 
 export function columnCountForContainerWidth(width: number): TodoWeekColumnCount {
+  if (width < TODO_WEEK_LAYOUT_BREAKPOINTS.singleColumnMaxWidth) return 1;
   if (width < TODO_WEEK_LAYOUT_BREAKPOINTS.threeColumnsMaxWidth) return 3;
   if (width < TODO_WEEK_LAYOUT_BREAKPOINTS.fiveColumnsMaxWidth) return 5;
   return 7;
@@ -51,6 +53,8 @@ export function getTodoListFetchParams(
 
 export function gridColsClassForCount(columnCount: TodoWeekColumnCount): string {
   switch (columnCount) {
+    case 1:
+      return "grid-cols-1";
     case 3:
       return "grid-cols-3";
     case 5:
