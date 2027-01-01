@@ -17,8 +17,10 @@ import {
 } from "@/utils/livekitRoomSync";
 
 export function useRoomLiveKit(
-  groupCode: string | undefined,
+  groupCode: string,
   onDataReceived: (payload: Uint8Array) => void,
+  minimized: boolean,
+  onSessionChange: (groupCode: string | null) => void,
 ) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,17 +28,12 @@ export function useRoomLiveKit(
   const [token, setToken] = useState<string | null>(null);
   const joinRequestIdRef = useRef(0);
   const hasMarkedJoinedRef = useRef(false);
-  const forceEnterConsumedRef = useRef(false);
   const roomRef = useRef<ReturnType<typeof useLiveKit>["room"]>(null);
 
-  const locationState = location.state as RoomEntryLocationState | null;
-  const shouldForceEnter =
-    locationState?.forceEnterAfterLeave === true &&
-    !forceEnterConsumedRef.current;
-
-  if (shouldForceEnter) {
-    forceEnterConsumedRef.current = true;
-  }
+  // 같은 방을 축소하거나 복원할 때는 입장 요청을 다시 보내지 않는다.
+  const [shouldForceEnter] = useState(
+    () => (location.state as RoomEntryLocationState | null)?.forceEnterAfterLeave === true,
+  );
 
   const {
     participants,
@@ -58,10 +55,16 @@ export function useRoomLiveKit(
 
   roomRef.current = room;
 
+  const disconnect = useCallback(() => {
+    hasMarkedJoinedRef.current = false;
+    markLiveKitRoomLeft();
+    void roomRef.current?.disconnect();
+    onSessionChange(null);
+  }, [onSessionChange]);
+
   const leaveToHome = useCallback(
     (options?: { replace?: boolean; openModalFor?: string }) => {
-      markLiveKitRoomLeft();
-      roomRef.current?.disconnect();
+      disconnect();
 
       const state: RoomEntryLocationState | undefined = options?.openModalFor
         ? { openOtherRoomModalFor: options.openModalFor }
@@ -72,7 +75,7 @@ export function useRoomLiveKit(
         state,
       });
     },
-    [navigate],
+    [disconnect, navigate],
   );
 
   useEffect(() => {
@@ -137,15 +140,22 @@ export function useRoomLiveKit(
     return () => {
       cancelled = true;
     };
-    // shouldForceEnter는 마운트/그룹 변경 시 1회만 소비
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupCode, leaveToHome, notify]);
+  }, [groupCode, leaveToHome, notify, shouldForceEnter]);
 
   useEffect(() => {
-    if (!groupCode || !isConnected || hasMarkedJoinedRef.current) return;
+    if (!isConnected) {
+      if (hasMarkedJoinedRef.current) {
+        disconnect();
+        notify("캠스터디 연결이 종료됐어요.", "error");
+        if (!minimized) navigate(PATHS.HOME, { replace: true });
+      }
+      return;
+    }
+    if (hasMarkedJoinedRef.current) return;
     markLiveKitRoomJoined(groupCode);
     hasMarkedJoinedRef.current = true;
-  }, [groupCode, isConnected]);
+    onSessionChange(groupCode);
+  }, [disconnect, groupCode, isConnected, minimized, navigate, notify, onSessionChange]);
 
   useEffect(() => {
     if (error) {
@@ -154,10 +164,9 @@ export function useRoomLiveKit(
   }, [error]);
 
   const handleLeaveRoom = useCallback(() => {
-    markLiveKitRoomLeft();
-    roomRef.current?.disconnect();
-    navigate(PATHS.HOME);
-  }, [navigate]);
+    if (minimized) disconnect();
+    else leaveToHome({ replace: true });
+  }, [disconnect, leaveToHome, minimized]);
 
   useEffect(() => {
     return subscribeLiveKitRoomSync({
@@ -167,13 +176,11 @@ export function useRoomLiveKit(
           return;
         }
 
-        markLiveKitRoomLeft();
-        roomRef.current?.disconnect();
+        handleLeaveRoom();
         acknowledgeLiveKitLeave(requestId);
-        navigate(PATHS.HOME, { replace: true });
       },
     });
-  }, [groupCode, navigate]);
+  }, [groupCode, handleLeaveRoom]);
 
   useEffect(() => {
     const handlePageHide = () => {

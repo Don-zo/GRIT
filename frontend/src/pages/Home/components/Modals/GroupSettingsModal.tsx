@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
+import { RoomSessionContext } from "@/contexts/RoomSessionContext";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useToastContext } from "@/contexts/ToastContext";
 import Modal from "@/components/Modal";
@@ -29,6 +30,7 @@ export default function GroupSettingsModal({
   const [isImageRemoved, setIsImageRemoved] = useState(false);
 
   const { notify } = useToastContext();
+  const session = useContext(RoomSessionContext);
 
   const { data: groupInfo } = useQuery({
     queryKey: QUERY_KEYS.groups.detail(groupCode),
@@ -109,6 +111,7 @@ export default function GroupSettingsModal({
         await groupApi.signout(groupCode);
       },
       onSuccess: async () => {
+        if (session?.groupCode === groupCode) session.leave();
         await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.groups.my });
         await queryClient.invalidateQueries({
           queryKey: QUERY_KEYS.groups.detail(groupCode),
