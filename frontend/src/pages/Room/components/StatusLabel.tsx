@@ -1,7 +1,15 @@
 ﻿import { useEffect, useState } from "react";
 import { getStatus, parseStatus } from "@/utils/roomStatus";
 
-export default function StatusLabel({ message }: { message: string }) {
+type StatusLabelProps = {
+  message: string;
+  offsetX?: string;
+};
+
+export default function StatusLabel({
+  message,
+  offsetX = "0px",
+}: StatusLabelProps) {
   const { code, returnAt, startedAt } = parseStatus(message);
   const status = getStatus(code);
   const [now, setNow] = useState(Date.now);
@@ -26,7 +34,11 @@ export default function StatusLabel({ message }: { message: string }) {
   return (
     <div
       tabIndex={0}
-      className="group absolute left-4 top-4 grid max-w-[calc(100%-2rem)] grid-cols-[2rem_0fr] items-center overflow-hidden rounded-full bg-gray-dark text-white transition-[grid-template-columns] duration-300 ease-out hover:grid-cols-[2rem_1fr] focus-visible:grid-cols-[2rem_1fr] motion-reduce:transition-none"
+      style={{
+        left: `calc(1rem + ${offsetX})`,
+        maxWidth: `calc(100% - 2rem - ${offsetX})`,
+      }}
+      className="group absolute top-4 grid grid-cols-[2rem_0fr] items-center overflow-hidden rounded-full bg-gray-dark text-white transition-[grid-template-columns] duration-300 ease-out hover:grid-cols-[2rem_1fr] focus-visible:grid-cols-[2rem_1fr] motion-reduce:transition-none"
     >
       <span className="grid size-8 place-items-center">
         <Icon aria-hidden className="size-4.5" strokeWidth={1.5} />

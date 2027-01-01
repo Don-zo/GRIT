@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { displayRemainingMs, type PomodoroDisplay } from "@/utils/timerPreview";
 
+const VIEW_BOX_SIZE = 200;
+
 type PomodoroProps = {
   studyMinutes: number;
   breakMinutes: number;
   repeat: number;
-  size?: number;
+  size?: string;
   strokeWidth?: number;
   className?: string;
   timer?: PomodoroDisplay;
@@ -15,13 +17,12 @@ const Pomodoro = ({
   studyMinutes,
   breakMinutes,
   repeat,
-  size = 200,
-  strokeWidth,
+  size = "var(--pomodoro-size, 200px)",
+  strokeWidth = VIEW_BOX_SIZE * 0.15,
   className = "",
   timer,
 }: PomodoroProps) => {
   const [, forceTick] = useState(0);
-  const calculatedStrokeWidth = strokeWidth ?? size * 0.15;
   const studySeconds = Math.max(studyMinutes, 0) * 60;
   const breakSeconds = Math.max(breakMinutes, 0) * 60;
   const totalRepeats = Math.max(repeat, 1);
@@ -37,7 +38,7 @@ const Pomodoro = ({
     return () => window.clearInterval(interval);
   }, [running]);
 
-  const radius = (size - calculatedStrokeWidth) / 2;
+  const radius = (VIEW_BOX_SIZE - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
   const activePhaseSeconds = isStudy ? studySeconds : breakSeconds;
@@ -69,30 +70,29 @@ const Pomodoro = ({
         }}
       >
         <svg
-          width={size * 0.8}
-          height={size * 0.8}
-          viewBox={`0 0 ${size} ${size}`}
+          className="h-4/5 w-4/5"
+          viewBox={`0 0 ${VIEW_BOX_SIZE} ${VIEW_BOX_SIZE}`}
         >
           <circle
-            cx={size / 2}
-            cy={size / 2}
+            cx={VIEW_BOX_SIZE / 2}
+            cy={VIEW_BOX_SIZE / 2}
             r={radius}
             stroke="#353535"
-            strokeWidth={calculatedStrokeWidth}
+            strokeWidth={strokeWidth}
             fill="none"
           />
 
           {progressVisibleLen > 0 && (
             <circle
-              cx={size / 2}
-              cy={size / 2}
+              cx={VIEW_BOX_SIZE / 2}
+              cy={VIEW_BOX_SIZE / 2}
               r={radius}
               stroke={progressColor}
-              strokeWidth={calculatedStrokeWidth}
+              strokeWidth={strokeWidth}
               fill="none"
               strokeLinecap="butt"
               strokeDasharray={`${progressVisibleLen} ${circumference}`}
-              transform={`rotate(${progressAngle} ${size / 2} ${size / 2})`}
+              transform={`rotate(${progressAngle} ${VIEW_BOX_SIZE / 2} ${VIEW_BOX_SIZE / 2})`}
             />
           )}
         </svg>
@@ -101,20 +101,20 @@ const Pomodoro = ({
           {!isStudy && (
             <span
               className="text-[#555555] mb-1"
-              style={{ fontSize: `${size * 0.07}px` }}
+              style={{ fontSize: `max(10px, calc(${size} * 0.07))` }}
             >
               쉬는시간
             </span>
           )}
           <span
             className="text-white font-semibold tracking-wide"
-            style={{ fontSize: `${size * 0.14}px` }}
+            style={{ fontSize: `calc(${size} * 0.14)` }}
           >
             {formatTime(remaining)}
           </span>
           <span
             className="mt-1 leading-none text-gray-400"
-            style={{ fontSize: `${size * 0.05}px` }}
+            style={{ fontSize: `max(10px, calc(${size} * 0.05))` }}
           >
             {currentRepeat} / {totalRepeats}
           </span>
