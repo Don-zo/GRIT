@@ -24,6 +24,7 @@ type TodoWeekHeaderProps = {
   onNextWeek: () => void;
   onGoToday: () => void;
   fetchStatus?: "idle" | "loading" | "error";
+  navUnit?: "week" | "day";
 };
 
 export function TodoWeekHeader({
@@ -32,7 +33,9 @@ export function TodoWeekHeader({
   onNextWeek,
   onGoToday,
   fetchStatus = "idle",
+  navUnit = "week",
 }: TodoWeekHeaderProps) {
+  const navUnitLabel = navUnit === "day" ? "날" : "주";
   return (
     <div className="z-30 shrink-0 border-b border-white/10 bg-gray-darkest py-2 pb-3">
       <div className="flex items-center justify-between gap-3">
@@ -53,7 +56,7 @@ export function TodoWeekHeader({
             type="button"
             onClick={onPrevWeek}
             className="rounded-lg p-2 text-[#D6FDE5]/70 transition hover:bg-white/10 hover:text-[#D6FDE5]"
-            aria-label="이전 주"
+            aria-label={`이전 ${navUnitLabel}`}
           >
             <ChevronLeft className="w-5 h-5" strokeWidth={2} />
           </button>
@@ -68,7 +71,7 @@ export function TodoWeekHeader({
             type="button"
             onClick={onNextWeek}
             className="rounded-lg p-2 text-[#D6FDE5]/70 transition hover:bg-white/10 hover:text-[#D6FDE5]"
-            aria-label="다음 주"
+            aria-label={`다음 ${navUnitLabel}`}
           >
             <ChevronRight className="w-5 h-5" strokeWidth={2} />
           </button>
